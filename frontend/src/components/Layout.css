@@ -10,6 +10,12 @@
   flex: 1;
 }
 
+@media (max-width: 768px) {
+  .layout-body {
+    flex-direction: column;
+  }
+}
+
 .main-content {
   flex: 1;
   padding: 20px;

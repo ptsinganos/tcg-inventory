@@ -1,20 +1,31 @@
 
 .sidebar {
-  width: 200px;
+  width: 250px;
   background-color: #f4f4f4;
   padding: 20px;
-  height: 100vh;
+  height: calc(100vh - 52px); /* Subtract Navbar height */
   box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+  overflow-y: auto;
 }
 
-.sidebar-list {
-  list-style-type: none;
-  padding: 0;
-  margin: 0;
-}
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    padding: 10px 20px;
+  }
 
-.sidebar-list li {
-  margin-bottom: 10px;
+  .sidebar-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .sidebar-list li {
+    margin-bottom: 0;
+    flex: 1 1 calc(50% - 10px);
+  }
 }
 
 .sidebar-list button {

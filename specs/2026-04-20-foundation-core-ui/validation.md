@@ -4,6 +4,7 @@
 - [ ] Both `frontend/` and `backend/` directories are initialized and can run basic "Hello World" scripts.
 - [ ] Vitest is configured in both frontend and backend and basic unit tests pass.
 - [ ] The UI shell is visible in the browser with functional (even if static) Navbar and Sidebar.
+- [ ] The layout is responsive, adapting correctly to mobile (stacked or hidden sidebar), tablet, and desktop views.
 - [ ] The SQLite database is created and the `cards`, `decks`, and `inventory` tables exist.
 - [ ] Running the CSV import utility successfully populates the `cards` table without errors.
 - [ ] Backend API endpoints can retrieve data from the SQLite database.

@@ -2,7 +2,7 @@
 
 ## Phase 1: Foundation & Core UI [COMPLETE]
 - Project structure setup (Frontend/Backend).
-- Basic UI shell with Vanilla CSS.
+- Basic Responsive UI shell with Vanilla CSS.
 - Unit testing setup with Vitest.
 - CSV import utility for database initialization.
 - Core data models (Cards, Decks, Inventory).
