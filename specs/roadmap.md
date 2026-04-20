@@ -1,0 +1,23 @@
+# Roadmap: TCGInventory
+
+## Phase 1: Foundation & Core UI
+- Project structure setup (Frontend/Backend).
+- Basic UI shell with Vanilla CSS.
+- CSV import utility for database initialization.
+- Core data models (Cards, Decks, Inventory).
+
+## Phase 2: Inventory & Deck Management
+- Card listing and filtering.
+- Deck creation and editing.
+- Logic for assigning cards to decks (tracking available vs used quantities).
+- Transaction logging system.
+
+## Phase 3: AI Integration & Chatbox
+- Backend integration with LLM API.
+- Frontend chatbox component.
+- Agent logic to interpret user commands for modifying data.
+
+## Phase 4: Polish & Containerization
+- Final visual polish and interactive feedback.
+- Docker configuration for the entire stack.
+- Comprehensive testing and validation.

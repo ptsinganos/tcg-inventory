@@ -1,0 +1,8 @@
+# Tech Stack: TCGInventory
+
+- **Frontend:** React (TypeScript) with Vanilla CSS for a custom, high-fidelity look.
+- **Backend:** Node.js (Express) with TypeScript.
+- **Database:** SQLite or PostgreSQL (initialized from CSV).
+- **LLM Integration:** OpenAI or Gemini API for the agent chatbox.
+- **Containerization:** Docker and Docker Compose.
+- **Logging:** Local file-based transaction logs.
