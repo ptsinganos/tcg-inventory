@@ -1,0 +1,24 @@
+export type CardType = 'supporter' | 'item' | 'stadium' | 'energy' | 'tool';
+
+export interface Card {
+  id?: number;
+  name: string;
+  regulation: string;
+  available: number;
+  inDeck: number;
+  type: CardType;
+}
+
+export interface Deck {
+  id: number;
+  name: string;
+  description?: string;
+  cardIds: number[];
+}
+
+export interface InventoryItem {
+  id: number;
+  cardId: number;
+  quantity: number;
+  location: string;
+}
