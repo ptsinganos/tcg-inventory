@@ -7,7 +7,8 @@
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "import-csv": "node --loader ts-node/esm src/scripts/importCsv.ts"
+    "import-csv": "node --loader ts-node/esm src/scripts/importCsv.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "better-sqlite3": "^12.9.0",
@@ -17,10 +18,11 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/express": "^5.0.0",
-    "@types/node": "^22.13.4",
+    "@types/node": "^22.19.17",
     "nodemon": "^3.1.9",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^3.2.4"
   }
 }

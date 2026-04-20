@@ -4,7 +4,8 @@
 1. Create `frontend/` and `backend/` directories.
 2. Initialize React (TypeScript) in the `frontend/` folder.
 3. Initialize Node.js (Express/TypeScript) in the `backend/` folder.
-4. Set up a shared root-level configuration for linting and formatting.
+4. Set up Vitest in both `frontend/` and `backend/` for unit testing.
+5. Set up a shared root-level configuration for linting and formatting.
 
 ## 2. UI Shell Implementation
 1. Create a `Layout` component in the frontend.

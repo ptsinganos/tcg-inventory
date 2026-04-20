@@ -10,6 +10,7 @@
 - **Project Structure:** Monorepo layout with separate `frontend/` and `backend/` directories.
 - **UI Layout:** Classic layout consisting of a Navbar, Sidebar, and Main Content area.
 - **Database:** SQLite for local development and simplicity during the initial phase.
+- **Testing:** Vitest for validation and unit testing across both frontend and backend.
 - **Styling:** Vanilla CSS to ensure customizability and high fidelity as per the tech stack.
 
 ## Context

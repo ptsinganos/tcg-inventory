@@ -18,11 +18,11 @@ const files = [
   { name: 'tools.csv', type: 'tool' },
 ];
 
-const importCards = () => {
+export const importCards = (dbInstance = db) => {
   // Initialize Database before import
-  initDb();
+  initDb(dbInstance);
 
-  const insertStmt = db.prepare(`
+  const insertStmt = dbInstance.prepare(`
     INSERT INTO cards (name, regulation, available, inDeck, type)
     VALUES (?, ?, ?, ?, ?)
   `);
@@ -41,7 +41,7 @@ const importCards = () => {
       trim: true,
     });
 
-    db.transaction(() => {
+    dbInstance.transaction(() => {
       records.forEach((record: any) => {
         const available = parseInt(record.Available) || 0;
         const inDeck = parseInt(record['In deck']) || 0;
@@ -53,5 +53,8 @@ const importCards = () => {
   });
 };
 
-importCards();
-console.log('CSV Import completed.');
+// Only run if this script is executed directly
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  importCards();
+  console.log('CSV Import completed.');
+}
