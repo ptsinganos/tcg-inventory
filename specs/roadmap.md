@@ -7,7 +7,7 @@
 - CSV import utility for database initialization.
 - Core data models (Cards, Decks, Inventory).
 
-## Phase 2: Inventory & Deck Management
+## Phase 2: Inventory & Deck Management [COMPLETE]
 - Card listing and filtering.
 - Deck creation and editing.
 - Logic for assigning cards to decks (tracking available vs used quantities).

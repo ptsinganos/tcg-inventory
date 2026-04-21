@@ -5,14 +5,15 @@ import './Layout.css';
 
 interface LayoutProps {
   children: React.ReactNode;
+  sidebar?: React.ReactNode;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children }) => {
+const Layout: React.FC<LayoutProps> = ({ children, sidebar }) => {
   return (
     <div className="layout-container">
       <Navbar />
       <div className="layout-body">
-        <Sidebar />
+        {sidebar}
         <main className="main-content">
           {children}
         </main>

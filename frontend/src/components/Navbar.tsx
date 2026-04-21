@@ -5,11 +5,7 @@ const Navbar: React.FC = () => {
   return (
     <nav className="navbar">
       <div className="navbar-logo">TCGInventory</div>
-      <ul className="navbar-links">
-        <li><a href="#home">Home</a></li>
-        <li><a href="#inventory">Inventory</a></li>
-        <li><a href="#decks">Decks</a></li>
-      </ul>
+      <div className="navbar-tagline">Management Dashboard</div>
     </nav>
   );
 };
