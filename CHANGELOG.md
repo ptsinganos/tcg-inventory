@@ -1,6 +1,13 @@
 # Changelog
 
+## 2026-04-23
+- Implement Phase 3: AI Integration & Chatbox
+
+## 2026-04-22
+- Add Phase 3 spec: AI Integration & Chatbox
+
 ## 2026-04-21
+- Update CHANGELOG for Phase 2
 - Implement Phase 2: Inventory & Deck Management
 - Add Phase 2 spec
 
