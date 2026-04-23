@@ -24,3 +24,10 @@ export interface InventoryItem {
   quantity: number;
   location: string;
 }
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  name?: string;
+  tool_call_id?: string;
+}

@@ -13,7 +13,9 @@
   "dependencies": {
     "better-sqlite3": "^12.9.0",
     "csv-parse": "^6.2.1",
-    "express": "^4.21.2"
+    "dotenv": "^17.4.2",
+    "express": "^4.21.2",
+    "openai": "^6.34.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

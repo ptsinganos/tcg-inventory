@@ -13,7 +13,7 @@
 - Logic for assigning cards to decks (tracking available vs used quantities).
 - Transaction logging system.
 
-## Phase 3: AI Integration & Chatbox
+## Phase 3: AI Integration & Chatbox [COMPLETE]
 - Backend integration with LLM API.
 - Frontend chatbox component.
 - Agent logic to interpret user commands for modifying data.

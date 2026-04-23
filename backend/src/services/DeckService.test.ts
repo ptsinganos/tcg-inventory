@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
-import { DeckService } from './DeckService';
+import { DeckService } from './DeckService.js';
 
 const testSchema = `
   CREATE TABLE IF NOT EXISTS cards (
@@ -70,8 +70,8 @@ describe('DeckService', () => {
   it('should create a deck', () => {
     const id = DeckService.createDeck('My Deck', 'A test deck');
     expect(id).toBe(1);
-    const deck = DeckService.getDeckById(1);
-    expect(deck.name).toBe('My Deck');
+    const deck = DeckService.getDeckById(1) as any;
+    expect(deck?.name).toBe('My Deck');
   });
 
   it('should add a card to a deck and update counts', () => {
@@ -83,8 +83,8 @@ describe('DeckService', () => {
     expect(card.inDeck).toBe(3);
 
     const deck = DeckService.getDeckById(deckId as number);
-    expect(deck.cards).toHaveLength(1);
-    expect(deck.cards[0].quantity).toBe(3);
+    expect(deck?.cards).toHaveLength(1);
+    expect((deck?.cards as any[])[0].quantity).toBe(3);
   });
 
   it('should fail if not enough cards available', () => {

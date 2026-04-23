@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Layout from './components/Layout';
 import Sidebar from './components/Sidebar';
 import FilterSidebar from './components/FilterSidebar';

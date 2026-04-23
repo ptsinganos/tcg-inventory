@@ -15,6 +15,7 @@ export default defineConfig({
       },
     },
   },
+  // @ts-ignore - Vitest types
   test: {
     globals: true,
     environment: 'jsdom',

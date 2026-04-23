@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import Database from 'better-sqlite3';
-import { schema, getCards } from './database';
+import { schema, getCards } from './database.js';
 
 describe('Server-side Pagination', () => {
   let testDb: any;
@@ -16,14 +16,14 @@ describe('Server-side Pagination', () => {
   });
 
   it('should return exactly the number of cards specified by limit', () => {
-    const results = getCards({ limit: 5 }, testDb);
+    const results = getCards({ limit: 5 }, testDb) as any[];
     expect(results).toHaveLength(5);
     expect(results[0].name).toBe('Card 1');
     expect(results[4].name).toBe('Card 5');
   });
 
   it('should skip cards based on offset', () => {
-    const results = getCards({ limit: 3, offset: 3 }, testDb);
+    const results = getCards({ limit: 3, offset: 3 }, testDb) as any[];
     expect(results).toHaveLength(3);
     expect(results[0].name).toBe('Card 4');
     expect(results[2].name).toBe('Card 6');
@@ -41,7 +41,7 @@ describe('Server-side Pagination', () => {
     testDb.prepare('INSERT INTO cards (name, type, available) VALUES (?, ?, ?)')
       .run('Supporter 2', 'supporter', 1);
 
-    const results = getCards({ type: 'supporter', limit: 1 }, testDb);
+    const results = getCards({ type: 'supporter', limit: 1 }, testDb) as any[];
     expect(results).toHaveLength(1);
     expect(results[0].name).toBe('Supporter 1');
   });

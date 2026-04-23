@@ -5,7 +5,10 @@ Integrate a local LLM to provide a natural language interface for managing the T
 
 ## Decisions & Context
 - **Model:** `Qwen/Qwen2.5-Coder-7B-Instruct-GPTQ-Int4` served via vLLM.
-- **Tool Parsing:** A custom tool parser must be implemented for the Qwen model (qwen3_xml format).
+- **Tool Parsing:** A custom tool parser is implemented to handle Qwen's `<function-call>` format.
+    - **Robustness:** The parser extracts JSON from within `<function-call>...</function-call>` tags.
+    - **Heuristic Fixes:** Includes a fallback mechanism to fix common LLM JSON issues (e.g., single quotes, unquoted keys) before parsing.
+    - **Integration:** Automatically populates the `tool_calls` field in the message object if XML tags are detected in the content.
 - **Core Functionality:**
     - Support for basic CRUD (Create, Read, Update, Delete) operations on the database.
     - Ability to convert natural language queries into valid SQL.

@@ -1,7 +1,9 @@
+import 'dotenv/config';
 import express, { Request, Response, NextFunction } from 'express';
 import db, { initDb, getCards } from './db/database.js';
 import { DeckService } from './services/DeckService.js';
 import { TransactionService } from './services/TransactionService.js';
+import { AiService } from './services/AiService.js';
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -63,7 +65,8 @@ app.get('/api/decks', (req: Request, res: Response) => {
 });
 
 app.get('/api/decks/:id', (req: Request, res: Response) => {
-  const deck = DeckService.getDeckById(parseInt(req.params.id));
+  const { id } = req.params;
+  const deck = DeckService.getDeckById(parseInt(id as string));
   if (!deck) return res.status(404).json({ error: 'Deck not found' });
   res.json(deck);
 });
@@ -75,9 +78,10 @@ app.post('/api/decks', validateDeck, (req: Request, res: Response) => {
 });
 
 app.post('/api/decks/:id/cards', (req: Request, res: Response) => {
+  const { id } = req.params;
   const { cardId, quantity } = req.body;
   try {
-    DeckService.addCardToDeck(parseInt(req.params.id), cardId, quantity);
+    DeckService.addCardToDeck(parseInt(id as string), cardId, quantity);
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
@@ -85,9 +89,10 @@ app.post('/api/decks/:id/cards', (req: Request, res: Response) => {
 });
 
 app.delete('/api/decks/:id/cards/:cardId', (req: Request, res: Response) => {
+  const { id, cardId } = req.params;
   const { quantity } = req.body; // How many to remove
   try {
-    DeckService.removeCardFromDeck(parseInt(req.params.id), parseInt(req.params.cardId), quantity || 1);
+    DeckService.removeCardFromDeck(parseInt(id as string), parseInt(cardId as string), quantity || 1);
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
@@ -95,8 +100,9 @@ app.delete('/api/decks/:id/cards/:cardId', (req: Request, res: Response) => {
 });
 
 app.delete('/api/decks/:id', (req: Request, res: Response) => {
+  const { id } = req.params;
   try {
-    DeckService.deleteDeck(parseInt(req.params.id));
+    DeckService.deleteDeck(parseInt(id as string));
     res.json({ success: true });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
@@ -118,6 +124,21 @@ app.get('/api/inventory', (req: Request, res: Response) => {
 app.get('/api/transactions', (req: Request, res: Response) => {
   const logs = TransactionService.getLogs();
   res.json(logs);
+});
+
+app.post('/api/chat', async (req: Request, res: Response) => {
+  const { messages } = req.body;
+  if (!messages || !Array.isArray(messages)) {
+    return res.status(400).json({ error: 'Messages array is required' });
+  }
+
+  try {
+    const response = await AiService.chat(messages);
+    res.json(response);
+  } catch (error: any) {
+    console.error('AI Service Error:', error);
+    res.status(500).json({ error: error.message });
+  }
 });
 
 app.listen(port, () => {

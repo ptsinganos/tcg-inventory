@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
-import { importCards } from './importCsv';
+import { importCards } from './importCsv.js';
 import fs from 'fs';
 import path from 'path';
 
