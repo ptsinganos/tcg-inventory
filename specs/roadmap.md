@@ -22,3 +22,14 @@
 - Final visual polish and interactive feedback.
 - Docker configuration for the entire stack.
 - Comprehensive testing and validation.
+
+## Phase 5: Refactoring & Documentation [IN PROGRESS]
+- **Refactoring & Code Quality:**
+    - Consolidate duplicated logic and error handling patterns.
+    - Replace magic values with constants/enums.
+    - Enhance type safety and simplify complex logic.
+    - Align with Vite/React best practices.
+- **Project Documentation:**
+    - Detailed architectural overview and "how it works" guide.
+    - Extension guide for future features.
+    - Technical documentation tailored for Junior/Senior engineers.
