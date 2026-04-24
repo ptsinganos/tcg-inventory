@@ -170,9 +170,29 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   }
 });
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
   console.log(`Environment: ${process.env.NODE_ENV}`);
   console.log(`AI Model: ${process.env.MODEL_NAME}`);
   console.log(`VLLM URL: ${process.env.VLLM_API_URL}`);
 });
+
+// Graceful shutdown
+const shutdown = () => {
+  console.log('\n[Backend] Shutdown signal received: closing HTTP server');
+  server.close(() => {
+    console.log('[Backend] HTTP server closed');
+    db.close(); // Close SQLite connection
+    console.log('[Backend] Database connection closed. Exiting process.');
+    process.exit(0);
+  });
+  
+  // If not closed in 5 seconds, force exit
+  setTimeout(() => {
+    console.error('[Backend] Could not close connections in time, forcing shut down');
+    process.exit(1);
+  }, 5000);
+};
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
