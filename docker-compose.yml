@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+      - VLLM_API_URL=${VLLM_API_URL:-http://host.docker.internal:8000/v1}
+      - VLLM_API_KEY=${VLLM_API_KEY:-no-key}
+      - MODEL_NAME=${MODEL_NAME:-Qwen/Qwen2.5-Coder-7B-Instruct-GPTQ-Int4}
+    volumes:
+      - ./backend/inventory.db:/app/backend/inventory.db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - shared_net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - shared_net
+
+networks:
+  shared_net:
+    external: true

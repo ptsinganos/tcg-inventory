@@ -3,10 +3,11 @@ import './CardForm.css';
 
 interface CardFormProps {
   onSuccess: () => void;
+  onError: (msg: string) => void;
   onCancel: () => void;
 }
 
-const CardForm: React.FC<CardFormProps> = ({ onSuccess, onCancel }) => {
+const CardForm: React.FC<CardFormProps> = ({ onSuccess, onError, onCancel }) => {
   const [formData, setFormData] = useState({
     name: '',
     type: 'item',
@@ -16,17 +17,20 @@ const CardForm: React.FC<CardFormProps> = ({ onSuccess, onCancel }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/cards', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(formData)
-    });
-    if (res.ok) {
-      alert('Card added successfully!');
-      onSuccess();
-    } else {
-      const err = await res.json();
-      alert(`Error: ${err.error}`);
+    try {
+      const res = await fetch('/api/cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      });
+      if (res.ok) {
+        onSuccess();
+      } else {
+        const err = await res.json();
+        onError(err.error);
+      }
+    } catch (err) {
+      onError('Failed to connect to server');
     }
   };
 

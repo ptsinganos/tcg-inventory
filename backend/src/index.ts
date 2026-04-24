@@ -1,6 +1,30 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// Load .env from current dir, backend dir, or root dir
+dotenv.config(); // default: .env in CWD
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// List of possible paths to the root .env relative to this file
+const possiblePaths = [
+  path.resolve(__dirname, '../../.env'),       // src/index.ts -> root
+  path.resolve(__dirname, '../../../.env'),    // dist/index.js -> root (when dist matches src structure)
+  path.resolve(process.cwd(), '.env'),         // from root
+  path.resolve(process.cwd(), '../.env'),      // from backend/
+];
+
+for (const p of possiblePaths) {
+  dotenv.config({ path: p });
+}
+
+console.log(`[Backend] Environment loaded. MODEL_NAME: ${process.env.MODEL_NAME || 'not set'}`);
+console.log(`[Backend] CWD: ${process.cwd()}`);
+console.log(`[Backend] index.js location: ${__dirname}`);
+
 import express, { Request, Response, NextFunction } from 'express';
 import db, { initDb, getCards } from './db/database.js';
+import { importCards } from './scripts/importCsv.js';
 import { DeckService } from './services/DeckService.js';
 import { TransactionService } from './services/TransactionService.js';
 import { AiService } from './services/AiService.js';
@@ -12,6 +36,11 @@ app.use(express.json());
 
 // Initialize Database
 initDb();
+const cardCount = db.prepare('SELECT COUNT(*) as count FROM cards').get() as { count: number };
+if (cardCount.count === 0) {
+  console.log('Database empty, importing CSV data...');
+  importCards();
+}
 console.log('Database initialized');
 
 // Middleware for validation
@@ -143,4 +172,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
+  console.log(`Environment: ${process.env.NODE_ENV}`);
+  console.log(`AI Model: ${process.env.MODEL_NAME}`);
+  console.log(`VLLM URL: ${process.env.VLLM_API_URL}`);
 });

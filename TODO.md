@@ -1,0 +1,8 @@
+- [x] Create a task group to investigate the discrepancy in the AI assistant between dev mode and production mode via containerization.
+  - [x] Enhanced logging in `AiService.ts` for both native and manual parsing.
+  - [x] Improved `parseXmlToolCalls` with better regex and JSON repair logic (handles markdown inside XML).
+  - [x] Preview production to verify functionality in local setup. Log everything in the console.
+- [x] Another issue is that the dockerized app starts with empty db.
+  - [x] Corrected `docker-compose.yml` volume path.
+  - [x] Updated `backend/Dockerfile` to include `data/` directory.
+  - [x] Added automatic CSV import in `backend/src/index.ts` if database is empty.

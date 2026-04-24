@@ -8,7 +8,24 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const dataDir = path.resolve(__dirname, '../../../data');
+// Find data directory relative to this file
+const possibleDataPaths = [
+  path.resolve(__dirname, '../../../data'),       // src/scripts/importCsv.ts -> root/data
+  path.resolve(__dirname, '../../../../data'),    // dist/scripts/importCsv.js -> root/data
+  path.resolve(__dirname, '../../../../../data'), // dist/backend/src/scripts/importCsv.js -> root/data
+  path.resolve(process.cwd(), 'data'),            // from root
+  path.resolve(process.cwd(), '../data'),         // from backend/
+];
+
+let dataDir = possibleDataPaths[0];
+for (const p of possibleDataPaths) {
+  if (fs.existsSync(p)) {
+    dataDir = p;
+    break;
+  }
+}
+
+console.log(`[Import] Using data directory: ${dataDir}`);
 
 const files = [
   { name: 'energies.csv', type: 'energy' },

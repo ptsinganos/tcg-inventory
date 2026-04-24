@@ -5,9 +5,27 @@ import './CardGrid.css';
 interface CardGridProps {
   cards: Card[];
   onAddToDeck?: (card: Card) => void;
+  loading?: boolean;
 }
 
-const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck }) => {
+const CardSkeleton = () => (
+  <div className="card-item skeleton">
+    <div className="skeleton-header"></div>
+    <div className="skeleton-title"></div>
+    <div className="skeleton-stats"></div>
+    <div className="skeleton-button"></div>
+  </div>
+);
+
+const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck, loading }) => {
+  if (loading && cards.length === 0) {
+    return (
+      <div className="card-grid">
+        {[...Array(8)].map((_, i) => <CardSkeleton key={i} />)}
+      </div>
+    );
+  }
+
   return (
     <div className="card-grid">
       {cards.map((card) => (
@@ -32,6 +50,7 @@ const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck }) => {
           )}
         </div>
       ))}
+      {loading && [...Array(4)].map((_, i) => <CardSkeleton key={`loading-${i}`} />)}
     </div>
   );
 };

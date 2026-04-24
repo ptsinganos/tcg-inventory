@@ -2,7 +2,11 @@ import { useState, useEffect, useRef } from 'react';
 import type { ChatMessage } from '../../../shared/types';
 import './Chatbox.css';
 
-const Chatbox = () => {
+interface ChatboxProps {
+  onMutation?: () => void;
+}
+
+const Chatbox: React.FC<ChatboxProps> = ({ onMutation }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -37,8 +41,13 @@ const Chatbox = () => {
         throw new Error('Failed to get response from AI');
       }
 
-      const aiMessage: ChatMessage = await response.json();
+      const aiResponse = await response.json();
+      const aiMessage: ChatMessage = { role: 'assistant', content: aiResponse.content };
       setMessages([...newMessages, aiMessage]);
+
+      if (aiResponse.mutationOccurred && onMutation) {
+        onMutation();
+      }
     } catch (error) {
       console.error('Chat error:', error);
       setMessages([...newMessages, { role: 'assistant', content: 'Sorry, I encountered an error. Please try again.' }]);

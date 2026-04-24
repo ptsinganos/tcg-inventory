@@ -1,6 +1,7 @@
 {
   "name": "tcg-inventory",
   "version": "1.0.0",
+  "type": "module",
   "description": "TCG Inventory Management System",
   "scripts": {
     "dev:frontend": "cd frontend && npm run dev",
@@ -13,6 +14,9 @@
     "test:frontend": "cd frontend && npm test",
     "test:backend": "cd backend && npm test",
     "start:backend": "cd backend && npm start",
+    "preview:frontend": "cd frontend && npm run preview",
+    "preview:backend": "npm run start:backend",
+    "preview": "npm run build && concurrently \"npm run preview:frontend\" \"npm run preview:backend\"",
     "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install"
   },
   "devDependencies": {

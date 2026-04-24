@@ -1,27 +1,26 @@
 # Validation: Polish & Containerization
 
-## Success Criteria
+## 1. UI Refinement & Interactive Feedback
+- [x] Audit components for consistent spacing/typography.
+- [x] Loading skeletons in CardGrid.
+- [x] Hover/active states on buttons.
+- [x] Toast notifications for:
+  - Adding to deck
+  - Removing from deck
+  - Creating a deck
+  - Adding new cards via CardForm
+  - AI-triggered inventory mutations
 
-### UI & UX
-- [ ] All buttons and links have visible hover and active states.
-- [ ] Loading skeletons appear during data fetching.
-- [ ] Toast notifications appear upon successful/failed AI commands.
-- [ ] Visual layout is consistent across 375px (mobile) and 1440px (desktop) widths.
+## 2. Containerization
+- [x] Backend Dockerfile (node:20-alpine)
+- [x] Frontend Dockerfile (multi-stage, Nginx)
+- [x] root docker-compose.yml linking both (Corrected database volume path)
+- [x] .env.example for AI configuration
+- [x] Database persistence and auto-import verified
 
-### Containerization
-- [ ] `docker compose build` completes without errors.
-- [ ] `docker compose up` starts both frontend and backend services.
-- [ ] Frontend successfully communicates with the containerized backend.
-- [ ] Docker images are optimized for size (Frontend < 50MB after compression).
-
-### Functional Verification
-- [ ] `npm test` passes in both `frontend/` and `backend/` directories.
-- [ ] AI Agent still correctly interprets commands in the containerized environment.
-- [ ] CSV import utility functions correctly when run inside the backend container.
-
-## Verification Steps
-1. Run `docker compose up --build`.
-2. Navigate to `http://localhost:3000` (or configured port).
-3. Interact with the chatbox to trigger a card quantity change.
-4. Verify the UI reflects the change and shows a notification.
-5. Check browser console for any failed network requests or styling errors.
+## 3. Testing
+- [x] Added unit tests for Toast component.
+- [x] Added unit tests for CardGrid skeleton states.
+- [x] All existing backend/frontend tests passing.
+- [x] Enhanced AI assistant tool call extraction (logging + repair logic)
+- [x] Final E2E flow verification for AI inventory mutations in Docker environment

@@ -114,6 +114,15 @@
   border: none;
   border-radius: 4px;
   cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.chatbox-input button:hover:not(:disabled) {
+  background-color: #0056b3;
+}
+
+.chatbox-input button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .chatbox-input button:disabled {

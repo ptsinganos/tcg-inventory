@@ -9,9 +9,10 @@ Finalize the TCGInventory application by enhancing the user interface with inter
 - **Consistency:** Ensure Vanilla CSS styles are applied consistently across all frontend components.
 
 ## Containerization
-- **Backend:** Create a Dockerfile for the Node.js/Express server using a standard Node LTS image.
+- **Backend:** Create a Dockerfile for the Node.js/Express server using a standard Node LTS image. Ensure SQLite database persistence using Docker volumes.
 - **Frontend:** Create a Dockerfile for the React/Vite application, serving the production build (e.g., using Nginx).
-- **Orchestration:** Use `docker-compose.yml` to manage both services, including networking and environment variables.
+- **Orchestration:** Use `docker-compose.yml` to manage both services, including networking, environment variables, and volumes for data persistence.
+- **AI Reliability:** Ensure the AI assistant's tool call extraction logic is robust across both development and containerized production environments.
 
 ## Technical Decisions
 - **Base Images:** Standard official Node.js images (e.g., `node:20-alpine`) for both development and production stages.

@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import Navbar from './Navbar';
-import Chatbox from './Chatbox';
 import './Layout.css';
 
 interface LayoutProps {
   children: ReactNode;
   sidebar?: ReactNode;
+  chatbox?: ReactNode;
 }
 
-const Layout = ({ children, sidebar }: LayoutProps) => {
+const Layout = ({ children, sidebar, chatbox }: LayoutProps) => {
   return (
     <div className="layout-container">
       <Navbar />
@@ -18,7 +18,7 @@ const Layout = ({ children, sidebar }: LayoutProps) => {
           {children}
         </main>
       </div>
-      <Chatbox />
+      {chatbox}
     </div>
   );
 };

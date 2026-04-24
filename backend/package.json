@@ -2,9 +2,9 @@
   "name": "backend",
   "version": "1.0.0",
   "type": "module",
-  "main": "dist/index.js",
+  "main": "dist/backend/src/index.js",
   "scripts": {
-    "start": "node dist/index.js",
+    "start": "node dist/backend/src/index.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "import-csv": "node --loader ts-node/esm src/scripts/importCsv.ts",
