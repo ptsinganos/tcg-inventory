@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchRegulationsApi } from '../services/api';
 import './FilterSidebar.css';
 
 interface FilterSidebarProps {
@@ -11,6 +12,20 @@ interface FilterSidebarProps {
 }
 
 const FilterSidebar: React.FC<FilterSidebarProps> = ({ filters, onFilterChange }) => {
+  const [regulations, setRegulations] = useState<string[]>([]);
+
+  useEffect(() => {
+    const loadRegulations = async () => {
+      try {
+        const data = await fetchRegulationsApi();
+        setRegulations(data);
+      } catch (err) {
+        console.error('Failed to load regulations:', err);
+      }
+    };
+    loadRegulations();
+  }, []);
+
   return (
     <div className="filter-sidebar">
       <h3>Filters</h3>
@@ -38,14 +53,9 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({ filters, onFilterChange }
         <label>Regulation</label>
         <select value={filters.regulation} onChange={(e) => onFilterChange('regulation', e.target.value)}>
           <option value="">All</option>
-          <option value="D">D</option>
-          <option value="E">E</option>
-          <option value="F">F</option>
-          <option value="G">G</option>
-          <option value="H">H</option>
-          <option value="I">I</option>
-          <option value="J">J</option>
-          <option value="-">-</option>
+          {regulations.map(reg => (
+            <option key={reg} value={reg}>{reg}</option>
+          ))}
         </select>
       </div>
     </div>

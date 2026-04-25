@@ -1,0 +1,63 @@
+import type { Card, Deck } from '../../../shared/types';
+
+export const fetchCardsApi = async (filters: any, page: number, pageSize: number, signal?: AbortSignal): Promise<Card[]> => {
+  const params = new URLSearchParams({
+    ...filters,
+    limit: pageSize.toString(),
+    offset: (page * pageSize).toString()
+  }).toString();
+  const res = await fetch(`/api/cards?${params}`, { signal });
+  if (!res.ok) throw new Error('Failed to fetch cards');
+  return res.json();
+};
+
+export const fetchRegulationsApi = async (): Promise<string[]> => {
+  const res = await fetch('/api/cards/regulations');
+  if (!res.ok) throw new Error('Failed to fetch regulations');
+  return res.json();
+};
+
+export const fetchDecksApi = async (): Promise<Deck[]> => {
+  const res = await fetch('/api/decks');
+  if (!res.ok) throw new Error('Failed to fetch decks');
+  return res.json();
+};
+
+export const fetchDeckDetailsApi = async (id: number): Promise<Deck & { cards: (Card & { quantity: number })[] }> => {
+  const res = await fetch(`/api/decks/${id}`);
+  if (!res.ok) throw new Error('Failed to fetch deck details');
+  return res.json();
+};
+
+export const createDeckApi = async (name: string) => {
+  const res = await fetch('/api/decks', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name })
+  });
+  if (!res.ok) throw new Error('Failed to create deck');
+  return res.json();
+};
+
+export const addCardToDeckApi = async (deckId: number, cardId: number, quantity: number) => {
+  const res = await fetch(`/api/decks/${deckId}/cards`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cardId, quantity })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to add card to deck');
+  }
+  return res.json();
+};
+
+export const removeCardFromDeckApi = async (deckId: number, cardId: number, quantity: number) => {
+  const res = await fetch(`/api/decks/${deckId}/cards/${cardId}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ quantity })
+  });
+  if (!res.ok) throw new Error('Failed to remove card from deck');
+  return res.json();
+};

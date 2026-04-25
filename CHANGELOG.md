@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-04-24
+- docs: establish specifications for Phase 5 Refactoring & Documentation
+- docs: update roadmap for Phase 5
+- fix: implement graceful shutdown for backend to ensure exit code 0
+- docs: update CHANGELOG for Phase 4
 - feat: complete Phase 4 Polish & Containerization - includes UI refinements, full stack containerization, and AI reliability fixes
 
 ## 2026-04-23

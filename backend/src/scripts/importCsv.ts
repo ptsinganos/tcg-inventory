@@ -2,50 +2,29 @@ import fs from 'fs';
 import path from 'path';
 import { parse } from 'csv-parse/sync';
 import db, { initDb } from '../db/database.js';
-import { CardType } from '../../../shared/types.js';
+import { CONFIG, CSV_FILES } from '../config.js';
 import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Find data directory relative to this file
-const possibleDataPaths = [
-  path.resolve(__dirname, '../../../data'),       // src/scripts/importCsv.ts -> root/data
-  path.resolve(__dirname, '../../../../data'),    // dist/scripts/importCsv.js -> root/data
-  path.resolve(__dirname, '../../../../../data'), // dist/backend/src/scripts/importCsv.js -> root/data
-  path.resolve(process.cwd(), 'data'),            // from root
-  path.resolve(process.cwd(), '../data'),         // from backend/
-];
-
-let dataDir = possibleDataPaths[0];
-for (const p of possibleDataPaths) {
-  if (fs.existsSync(p)) {
-    dataDir = p;
-    break;
-  }
-}
-
-console.log(`[Import] Using data directory: ${dataDir}`);
-
-const files = [
-  { name: 'energies.csv', type: 'energy' },
-  { name: 'items.csv', type: 'item' },
-  { name: 'stadiums.csv', type: 'stadium' },
-  { name: 'supporters.csv', type: 'supporter' },
-  { name: 'tools.csv', type: 'tool' },
-];
 
 export const importCards = (dbInstance = db) => {
   // Initialize Database before import
   initDb(dbInstance);
+
+  // Clear existing data to prevent duplicates
+  dbInstance.prepare('DELETE FROM transaction_logs').run();
+  dbInstance.prepare('DELETE FROM deck_cards').run();
+  dbInstance.prepare('DELETE FROM decks').run();
+  dbInstance.prepare('DELETE FROM cards').run();
+  // Reset autoincrement
+  dbInstance.prepare("DELETE FROM sqlite_sequence WHERE name='cards'").run();
+  dbInstance.prepare("DELETE FROM sqlite_sequence WHERE name='decks'").run();
 
   const insertStmt = dbInstance.prepare(`
     INSERT INTO cards (name, regulation, available, inDeck, type)
     VALUES (?, ?, ?, ?, ?)
   `);
 
-  files.forEach((file) => {
-    const filePath = path.join(dataDir, file.name);
+  CSV_FILES.forEach((file) => {
+    const filePath = path.join(CONFIG.DATA_DIR, file.name);
     if (!fs.existsSync(filePath)) {
       console.warn(`File not found: ${filePath}`);
       return;

@@ -1,12 +1,7 @@
 import Database from 'better-sqlite3';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { CONFIG } from '../config.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const dbPath = path.resolve(__dirname, '../../inventory.db');
-const db = new Database(dbPath);
+const db = new Database(CONFIG.DATABASE_PATH);
 
 export const schema = `
   CREATE TABLE IF NOT EXISTS cards (
