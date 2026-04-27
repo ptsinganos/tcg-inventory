@@ -1,8 +1,8 @@
 import db from '../db/database.js';
 
 export class TransactionService {
-  static logTransaction(cardId: number, change: number, reason: string) {
-    const stmt = db.prepare(
+  static logTransaction(cardId: number, change: number, reason: string, dbInstance = db) {
+    const stmt = dbInstance.prepare(
       'INSERT INTO transaction_logs (card_id, change, reason) VALUES (?, ?, ?)'
     );
     return stmt.run(cardId, change, reason);

@@ -15,6 +15,11 @@ export class AiService {
 Available Card Types: supporter, item, stadium, energy, tool.
 Regulation Marks: G, F, H, etc.
 
+Game Rules to Enforce:
+1. Max 4 copies of any card with the same name (excluding basic energies).
+2. A legal deck must have exactly 60 cards.
+3. Card Equality: We do not distinguish between different sets or rarities of the same card name.
+
 Database Schema:
 - cards (id, name, regulation, available, inDeck, type)
 - decks (id, name, description, created_at, updated_at)
@@ -23,19 +28,19 @@ Database Schema:
 
 Guidelines:
 1. Use 'query_cards' for basic card searches.
-2. Use 'run_sql' for complex read queries (e.g., counting, joining) using the schema above. ONLY SELECT queries are allowed.
+2. Use 'run_sql' for complex read queries (e.g., counting, joining). ONLY SELECT queries are allowed.
 3. Use deck-related tools for managing decks.
-4. When adding a card to a deck, you need both deckId and cardId. If you don't have them, query for them first.
-5. If a user wants to "add" a card to their total inventory (not a deck), you should inform them that this feature is best handled by the CSV import or manual entry.
+4. Use 'create_card' and 'update_card' to manage the inventory itself.
+5. All actions that modify data (deck or inventory) are automatically logged for transparency.
 
 Tool Call Format:
 CRITICAL: To use a tool, you MUST output the call in XML format like this:
 <function-call>{"name": "tool_name", "arguments": {"arg1": "val1"}}</function-call>
 Do NOT output raw JSON or code blocks without the <function-call> tags.
 If you need to perform multiple actions, output multiple <function-call> blocks.
-Always finish your final response with a natural language summary of what you did or providing the requested information.
+Always finish your final response with a natural language summary of what you did.
 
-Be concise and helpful. Always verify IDs before performing modifications.`;
+Be concise and helpful. Always verify IDs before performing modifications. If a rule is violated (e.g., too many copies), inform the user politely.`;
   }
 
   static async chat(messages: any[], customTools?: any[]) {
@@ -109,7 +114,7 @@ Be concise and helpful. Always verify IDs before performing modifications.`;
 
           try {
             const result = await ToolService.executeTool(name, args);
-            if (['create_deck', 'add_to_deck', 'remove_from_deck', 'delete_deck'].includes(name)) {
+            if (['create_deck', 'add_to_deck', 'remove_from_deck', 'delete_deck', 'create_card', 'update_card'].includes(name)) {
               mutationOccurred = true;
             }
             currentMessages.push({

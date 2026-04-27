@@ -105,4 +105,36 @@ export const tools = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'create_card',
+      description: 'Add a new card to the inventory.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Name of the card' },
+          type: { type: 'string', enum: ['supporter', 'item', 'stadium', 'energy', 'tool'], description: 'Card type' },
+          regulation: { type: 'string', description: 'Regulation mark' },
+          available: { type: 'number', description: 'Initial quantity available' },
+        },
+        required: ['name', 'type', 'available'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_card',
+      description: 'Update an existing card in the inventory (e.g., change quantity).',
+      parameters: {
+        type: 'object',
+        properties: {
+          id: { type: 'number', description: 'The ID of the card' },
+          available: { type: 'number', description: 'New quantity available' },
+        },
+        required: ['id', 'available'],
+      },
+    },
+  },
 ];

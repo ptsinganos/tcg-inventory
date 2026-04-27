@@ -1,4 +1,4 @@
-import db, { getCards } from '../db/database.js';
+import db, { getCards, createCard, updateCard } from '../db/database.js';
 import { DeckService } from './DeckService.js';
 import { tools } from './toolDefinitions.js';
 
@@ -31,6 +31,17 @@ export class ToolService {
             COUNT(*) as uniqueCards
           FROM cards
         `).get();
+      case 'create_card':
+        const newId = createCard({
+          name: args.name,
+          type: args.type,
+          regulation: args.regulation || '-',
+          available: args.available
+        });
+        return { id: newId, ...args };
+      case 'update_card':
+        updateCard(args.id, { available: args.available });
+        return { success: true };
       case 'run_sql':
         if (!args.sql.trim().toLowerCase().startsWith('select')) {
           throw new Error('Only SELECT queries are allowed for safety.');

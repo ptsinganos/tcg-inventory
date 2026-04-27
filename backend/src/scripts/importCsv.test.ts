@@ -52,6 +52,12 @@ Basic Water Energy,G,5,0`;
     expect(cards[1].regulation).toBe('G');
     expect(cards[1].available).toBe(5);
     expect(cards[1].inDeck).toBe(0);
+
+    // Verify transaction logs
+    const logs = db.prepare('SELECT * FROM transaction_logs').all();
+    expect(logs).toHaveLength(2);
+    expect(logs[0].change).toBe(10);
+    expect(logs[0].reason).toContain('CSV Import');
   });
 
   it('should handle non-existent files gracefully', () => {

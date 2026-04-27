@@ -1,6 +1,5 @@
 import { Router } from 'express';
-import db, { getCards } from '../db/database.js';
-import { TransactionService } from '../services/TransactionService.js';
+import db, { getCards, createCard } from '../db/database.js';
 
 const router = Router();
 
@@ -27,12 +26,13 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'Name and Type are required' });
   }
   try {
-    const id = db.prepare(`
-      INSERT INTO cards (name, type, regulation, available, inDeck)
-      VALUES (?, ?, ?, ?, 0)
-    `).run(name, type, regulation || '-', available || 0).lastInsertRowid;
+    const id = createCard({ 
+      name, 
+      type, 
+      regulation: regulation || '-', 
+      available: available !== undefined ? parseInt(available as string) : 0 
+    });
     
-    TransactionService.logTransaction(Number(id), available || 0, 'Manual Entry');
     res.status(201).json({ id, name, type, regulation, available });
   } catch (error: any) {
     res.status(400).json({ error: error.message });

@@ -62,9 +62,11 @@ describe('DeckService', () => {
 
     // Add some test cards
     db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
-      .run(1, 'Pikachu', 'basic', 10, 0);
+      .run(1, 'Pikachu', 'item', 10, 0);
     db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
-      .run(2, 'Charizard', 'stage2', 2, 0);
+      .run(2, 'Charizard', 'item', 2, 0);
+    db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
+      .run(3, 'Fire Energy', 'energy', 100, 0);
   });
 
   it('should create a deck', () => {
@@ -91,7 +93,34 @@ describe('DeckService', () => {
     const deckId = DeckService.createDeck('My Deck');
     expect(() => {
       DeckService.addCardToDeck(deckId as number, 2, 5);
-    }).toThrow('Not enough cards available');
+    }).toThrow('Not enough cards available in inventory');
+  });
+
+  it('should enforce max 4 copies for non-energy cards', () => {
+    const deckId = DeckService.createDeck('My Deck');
+    DeckService.addCardToDeck(deckId as number, 1, 3);
+    expect(() => {
+      DeckService.addCardToDeck(deckId as number, 1, 2);
+    }).toThrow('Cannot have more than 4 copies of "Pikachu"');
+  });
+
+  it('should allow more than 4 copies of energy cards', () => {
+    const deckId = DeckService.createDeck('My Deck');
+    expect(() => {
+      DeckService.addCardToDeck(deckId as number, 3, 10);
+    }).not.toThrow();
+    const deck = DeckService.getDeckById(deckId as number);
+    expect((deck?.cards as any[])[0].quantity).toBe(10);
+  });
+
+  it('should enforce max 60 cards total', () => {
+    const deckId = DeckService.createDeck('My Deck');
+    // Add 60 energies
+    DeckService.addCardToDeck(deckId as number, 3, 60);
+    // Try adding one more
+    expect(() => {
+      DeckService.addCardToDeck(deckId as number, 1, 1);
+    }).toThrow('Deck cannot exceed 60 cards');
   });
 
   it('should log transactions', () => {

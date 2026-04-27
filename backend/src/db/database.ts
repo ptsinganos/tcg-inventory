@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { CONFIG } from '../config.js';
+import { TransactionService } from '../services/TransactionService.js';
 
 const db = new Database(CONFIG.DATABASE_PATH);
 
@@ -72,13 +73,38 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
   return dbInstance.prepare(query).all(...params);
 };
 
-export const createCard = (card: { name: string, type: string, regulation: string, available: number }) => {
-  const stmt = db.prepare(`
+export const createCard = (card: { name: string, type: string, regulation: string, available: number }, dbInstance = db) => {
+  const stmt = dbInstance.prepare(`
     INSERT INTO cards (name, type, regulation, available, inDeck)
     VALUES (?, ?, ?, ?, 0)
   `);
   const result = stmt.run(card.name, card.type, card.regulation, card.available);
-  return result.lastInsertRowid;
+  const cardId = result.lastInsertRowid as number;
+  
+  TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, dbInstance);
+  
+  return cardId;
+};
+
+export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, available: number }>, dbInstance = db) => {
+  const current = dbInstance.prepare('SELECT * FROM cards WHERE id = ?').get(id) as any;
+  if (!current) throw new Error('Card not found');
+
+  const keys = Object.keys(updates);
+  if (keys.length === 0) return;
+
+  const fields = keys.map(k => `${k} = ?`).join(', ');
+  const values = Object.values(updates);
+  
+  const stmt = dbInstance.prepare(`UPDATE cards SET ${fields} WHERE id = ?`);
+  stmt.run(...values, id);
+
+  if (updates.available !== undefined) {
+    const diff = updates.available - current.available;
+    if (diff !== 0) {
+      TransactionService.logTransaction(id, diff, `Manual update of quantity for ${current.name}`, dbInstance);
+    }
+  }
 };
 
 export default db;

@@ -27,32 +27,47 @@ export class DeckService {
   }
 
   static addCardToDeck(deckId: number, cardId: number, quantity: number) {
-    const card = db.prepare('SELECT available, inDeck FROM cards WHERE id = ?').get(cardId) as any;
-    if (!card || card.available < quantity) {
-      throw new Error('Not enough cards available');
+    const card = db.prepare('SELECT name, type, available, inDeck FROM cards WHERE id = ?').get(cardId) as any;
+    if (!card) throw new Error('Card not found');
+    if (card.available < quantity) throw new Error('Not enough cards available in inventory');
+
+    const deck = this.getDeckById(deckId);
+    if (!deck) throw new Error('Deck not found');
+
+    const currentTotal = deck.cards.reduce((sum: number, c: any) => sum + c.quantity, 0);
+    if (currentTotal + quantity > 60) {
+      throw new Error('Deck cannot exceed 60 cards');
+    }
+
+    // Check "Max 4" rule (excluding basic energies)
+    if (card.type !== 'energy') {
+      const existingInDeck = deck.cards.find((c: any) => c.id === cardId)?.quantity || 0;
+      if (existingInDeck + quantity > 4) {
+        throw new Error(`Cannot have more than 4 copies of "${card.name}"`);
+      }
     }
 
     const transaction = db.transaction(() => {
-      // Add to deck_cards
       db.prepare(`
         INSERT INTO deck_cards (deck_id, card_id, quantity) 
         VALUES (?, ?, ?)
         ON CONFLICT(deck_id, card_id) DO UPDATE SET quantity = quantity + ?
       `).run(deckId, cardId, quantity, quantity);
 
-      // Update card counts
       db.prepare('UPDATE cards SET available = available - ?, inDeck = inDeck + ? WHERE id = ?')
         .run(quantity, quantity, cardId);
 
-      // Log transaction
-      TransactionService.logTransaction(cardId, -quantity, `Added to deck ${deckId}`);
+      TransactionService.logTransaction(cardId, -quantity, `Added ${quantity} to deck "${deck.name}" (ID: ${deckId})`);
     });
 
     transaction();
   }
 
   static removeCardFromDeck(deckId: number, cardId: number, quantity: number) {
-    const deckCard = db.prepare('SELECT quantity FROM deck_cards WHERE deck_id = ? AND card_id = ?').get(deckId, cardId) as any;
+    const deck = this.getDeckById(deckId);
+    if (!deck) throw new Error('Deck not found');
+    
+    const deckCard = deck.cards.find((c: any) => c.id === cardId);
     if (!deckCard || deckCard.quantity < quantity) {
       throw new Error('Not enough cards in deck');
     }
@@ -70,7 +85,7 @@ export class DeckService {
         .run(quantity, quantity, cardId);
 
       // Log transaction
-      TransactionService.logTransaction(cardId, quantity, `Removed from deck ${deckId}`);
+      TransactionService.logTransaction(cardId, quantity, `Removed ${quantity} from deck "${deck.name}" (ID: ${deckId})`);
     });
 
     transaction();

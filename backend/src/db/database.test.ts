@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import Database from 'better-sqlite3';
-import { initDb } from './database.js';
+import { initDb, createCard, updateCard } from './database.js';
 
 describe('Database Initialization', () => {
   let db: any;
@@ -36,5 +36,42 @@ describe('Database Initialization', () => {
     expect(columnNames).toContain('available');
     expect(columnNames).toContain('inDeck');
     expect(columnNames).toContain('type');
+  });
+});
+
+describe('Database Operations', () => {
+  let db: any;
+
+  beforeEach(() => {
+    db = new Database(':memory:');
+    initDb(db);
+  });
+
+  it('should create a card and log the transaction', () => {
+    const cardId = createCard({ name: 'Pikachu', type: 'item', regulation: 'G', available: 5 }, db);
+    expect(cardId).toBe(1);
+
+    const card = db.prepare('SELECT * FROM cards WHERE id = 1').get();
+    expect(card.name).toBe('Pikachu');
+    expect(card.available).toBe(5);
+
+    const log = db.prepare('SELECT * FROM transaction_logs WHERE card_id = 1').get();
+    expect(log).toBeDefined();
+    expect(log.change).toBe(5);
+    expect(log.reason).toContain('Initial creation');
+  });
+
+  it('should update a card and log the transaction for quantity changes', () => {
+    const cardId = createCard({ name: 'Pikachu', type: 'item', regulation: 'G', available: 5 }, db);
+    
+    updateCard(Number(cardId), { available: 10 }, db);
+    
+    const card = db.prepare('SELECT * FROM cards WHERE id = 1').get();
+    expect(card.available).toBe(10);
+
+    const logs = db.prepare('SELECT * FROM transaction_logs WHERE card_id = 1 ORDER BY id DESC').all();
+    expect(logs).toHaveLength(2);
+    expect(logs[0].change).toBe(5); // 10 - 5
+    expect(logs[0].reason).toContain('Manual update');
   });
 });

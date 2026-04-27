@@ -4,6 +4,7 @@ import { parse } from 'csv-parse/sync';
 import db, { initDb } from '../db/database.js';
 import { CONFIG, CSV_FILES } from '../config.js';
 import { fileURLToPath } from 'url';
+import { TransactionService } from '../services/TransactionService.js';
 
 export const importCards = (dbInstance = db) => {
   // Initialize Database before import
@@ -41,7 +42,12 @@ export const importCards = (dbInstance = db) => {
       records.forEach((record: any) => {
         const available = parseInt(record.Available) || 0;
         const inDeck = parseInt(record['In deck']) || 0;
-        insertStmt.run(record.Name, record.Regulation || '-', available, inDeck, file.type);
+        const result = insertStmt.run(record.Name, record.Regulation || '-', available, inDeck, file.type);
+        const cardId = result.lastInsertRowid as number;
+        
+        if (available > 0) {
+          TransactionService.logTransaction(cardId, available, `CSV Import from ${file.name}`, dbInstance);
+        }
       });
     })();
 
