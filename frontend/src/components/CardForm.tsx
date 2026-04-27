@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { createCardApi } from '../services/api';
+import type { CardType } from '../../../shared/types';
 import './CardForm.css';
 
 interface CardFormProps {
@@ -8,30 +11,33 @@ interface CardFormProps {
 }
 
 const CardForm: React.FC<CardFormProps> = ({ onSuccess, onError, onCancel }) => {
-  const [formData, setFormData] = useState({
+  const queryClient = useQueryClient();
+  const [formData, setFormData] = useState<{
+    name: string;
+    type: CardType;
+    regulation: string;
+    available: number;
+  }>({
     name: '',
     type: 'item',
     regulation: 'G',
     available: 1
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await fetch('/api/cards', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
-      });
-      if (res.ok) {
-        onSuccess();
-      } else {
-        const err = await res.json();
-        onError(err.error);
-      }
-    } catch (err) {
-      onError('Failed to connect to server');
+  const mutation = useMutation({
+    mutationFn: createCardApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['cards'] });
+      onSuccess();
+    },
+    onError: (err: any) => {
+      onError(err.message || 'Failed to connect to server');
     }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate(formData);
   };
 
   return (
@@ -46,13 +52,15 @@ const CardForm: React.FC<CardFormProps> = ({ onSuccess, onError, onCancel }) => 
             value={formData.name}
             onChange={(e) => setFormData({...formData, name: e.target.value})}
             placeholder="e.g. Ultra Ball"
+            disabled={mutation.isPending}
           />
         </div>
         <div className="form-group">
           <label>Type</label>
           <select 
             value={formData.type}
-            onChange={(e) => setFormData({...formData, type: e.target.value})}
+            onChange={(e) => setFormData({...formData, type: e.target.value as CardType})}
+            disabled={mutation.isPending}
           >
             <option value="supporter">Supporter</option>
             <option value="item">Item</option>
@@ -66,6 +74,7 @@ const CardForm: React.FC<CardFormProps> = ({ onSuccess, onError, onCancel }) => 
           <select 
             value={formData.regulation}
             onChange={(e) => setFormData({...formData, regulation: e.target.value})}
+            disabled={mutation.isPending}
           >
             <option value="D">D</option>
             <option value="E">E</option>
@@ -84,11 +93,14 @@ const CardForm: React.FC<CardFormProps> = ({ onSuccess, onError, onCancel }) => 
             min="0"
             value={formData.available}
             onChange={(e) => setFormData({...formData, available: parseInt(e.target.value)})}
+            disabled={mutation.isPending}
           />
         </div>
         <div className="form-actions">
-          <button type="button" className="cancel-btn" onClick={onCancel}>Cancel</button>
-          <button type="submit" className="submit-btn">Add to Inventory</button>
+          <button type="button" className="cancel-btn" onClick={onCancel} disabled={mutation.isPending}>Cancel</button>
+          <button type="submit" className="submit-btn" disabled={mutation.isPending}>
+            {mutation.isPending ? 'Adding...' : 'Add to Inventory'}
+          </button>
         </div>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ChatMessage } from '../../../shared/types';
 import './Chatbox.css';
 
@@ -7,6 +8,7 @@ interface ChatboxProps {
 }
 
 const Chatbox: React.FC<ChatboxProps> = ({ onMutation }) => {
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -45,8 +47,9 @@ const Chatbox: React.FC<ChatboxProps> = ({ onMutation }) => {
       const aiMessage: ChatMessage = { role: 'assistant', content: aiResponse.content };
       setMessages([...newMessages, aiMessage]);
 
-      if (aiResponse.mutationOccurred && onMutation) {
-        onMutation();
+      if (aiResponse.mutationOccurred) {
+        queryClient.invalidateQueries();
+        if (onMutation) onMutation();
       }
     } catch (error) {
       console.error('Chat error:', error);

@@ -6,9 +6,13 @@ interface DeckListProps {
   decks: Deck[];
   onSelectDeck: (id: number) => void;
   onCreateDeck: () => void;
+  loading?: boolean;
 }
 
-const DeckList: React.FC<DeckListProps> = ({ decks, onSelectDeck, onCreateDeck }) => {
+const DeckList: React.FC<DeckListProps> = ({ decks, onSelectDeck, onCreateDeck, loading }) => {
+  if (loading && decks.length === 0) {
+    return <div className="deck-list-container"><p>Loading decks...</p></div>;
+  }
   return (
     <div className="deck-list-container">
       <div className="deck-list-header">

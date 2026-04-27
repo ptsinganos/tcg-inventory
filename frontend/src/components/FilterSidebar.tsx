@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { fetchRegulationsApi } from '../services/api';
 import './FilterSidebar.css';
 
@@ -12,19 +13,11 @@ interface FilterSidebarProps {
 }
 
 const FilterSidebar: React.FC<FilterSidebarProps> = ({ filters, onFilterChange }) => {
-  const [regulations, setRegulations] = useState<string[]>([]);
-
-  useEffect(() => {
-    const loadRegulations = async () => {
-      try {
-        const data = await fetchRegulationsApi();
-        setRegulations(data);
-      } catch (err) {
-        console.error('Failed to load regulations:', err);
-      }
-    };
-    loadRegulations();
-  }, []);
+  const { data: regulations = [] } = useQuery({
+    queryKey: ['regulations'],
+    queryFn: fetchRegulationsApi,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
 
   return (
     <div className="filter-sidebar">

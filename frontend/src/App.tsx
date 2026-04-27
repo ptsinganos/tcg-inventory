@@ -20,7 +20,14 @@ function App() {
   const [filters, setFilters] = useState({ type: '', regulation: '', name: '' });
   const [toasts, setToasts] = useState<Omit<ToastProps, 'onClose'>[]>([]);
 
-  const { cards, loading, loadMore, refreshCards } = useCards(filters);
+  const { 
+    cards, 
+    loading: loadingCards, 
+    loadMore, 
+    hasNextPage, 
+    isFetchingNextPage 
+  } = useCards(filters);
+
   const { 
     decks, 
     selectedDeck, 
@@ -29,8 +36,7 @@ function App() {
     createDeck, 
     addCardToDeck, 
     removeCardFromDeck,
-    fetchDecks,
-    fetchDeckDetails
+    loading: loadingDecks
   } = useDecks();
 
   const addToast = useCallback((message: string, type: ToastProps['type'] = 'info') => {
@@ -70,7 +76,6 @@ function App() {
     }
     try {
       await addCardToDeck(card.id, 1);
-      refreshCards();
       addToast(`Added ${card.name} to deck`, 'success');
     } catch (err: any) {
       addToast(err.message, 'error');
@@ -80,7 +85,6 @@ function App() {
   const handleRemoveFromDeck = async (cardId: number) => {
     try {
       await removeCardFromDeck(cardId, 1);
-      refreshCards();
       addToast('Removed card from deck', 'info');
     } catch (err) {
       addToast('Failed to remove card from deck', 'error');
@@ -88,11 +92,10 @@ function App() {
   };
 
   const handleAiMutation = useCallback(() => {
-    refreshCards();
-    fetchDecks();
-    if (selectedDeckId) fetchDeckDetails(selectedDeckId);
     addToast('AI updated inventory', 'info');
-  }, [selectedDeckId, addToast, refreshCards, fetchDecks, fetchDeckDetails]);
+  }, [addToast]);
+
+  const totalCardsInDeck = selectedDeck?.cards.reduce((sum: number, c: any) => sum + c.quantity, 0) ?? 0;
 
   return (
     <Layout 
@@ -110,7 +113,7 @@ function App() {
             <h1>Card Inventory</h1>
             {selectedDeck && (
               <div className="active-deck-pill">
-                <span>Editing: {selectedDeck.name} ({selectedDeck.cards.reduce((sum: number, c: any) => sum + c.quantity, 0)}/60)</span>
+                <span>Editing: {selectedDeck.name} ({totalCardsInDeck}/60)</span>
                 <button className="close-pill-btn" onClick={() => setSelectedDeckId(null)}>×</button>
               </div>
             )}
@@ -118,10 +121,16 @@ function App() {
           <div className="cards-layout">
             <FilterSidebar filters={filters} onFilterChange={handleFilterChange} />
             <div className="cards-main">
-              <CardGrid cards={cards} onAddToDeck={selectedDeckId ? handleAddToDeck : undefined} loading={loading} />
-              <button className="load-more-btn" onClick={loadMore} disabled={loading}>
-                {loading ? 'Loading...' : 'Load More'}
-              </button>
+              <CardGrid 
+                cards={cards} 
+                onAddToDeck={selectedDeckId ? handleAddToDeck : undefined} 
+                loading={loadingCards} 
+              />
+              {hasNextPage && (
+                <button className="load-more-btn" onClick={() => loadMore()} disabled={isFetchingNextPage}>
+                  {isFetchingNextPage ? 'Loading...' : 'Load More'}
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -131,6 +140,7 @@ function App() {
           decks={decks} 
           onSelectDeck={setSelectedDeckId} 
           onCreateDeck={handleCreateDeck} 
+          loading={loadingDecks}
         />
       )}
       {activeView === VIEWS.DECKS && selectedDeck && (
@@ -149,7 +159,6 @@ function App() {
       {activeView === VIEWS.ADD_CARD && (
         <CardForm 
           onSuccess={() => { 
-            refreshCards(); 
             setActiveView(VIEWS.CARDS); 
             addToast('Card added to inventory', 'success');
           }} 

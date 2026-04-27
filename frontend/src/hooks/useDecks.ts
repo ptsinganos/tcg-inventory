@@ -1,70 +1,65 @@
-import { useState, useEffect, useCallback } from 'react';
-import type { Deck } from '../../../shared/types';
-import { fetchDecksApi, fetchDeckDetailsApi, createDeckApi, addCardToDeckApi, removeCardFromDeckApi } from '../services/api';
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { 
+  fetchDecksApi, 
+  fetchDeckDetailsApi, 
+  createDeckApi, 
+  addCardToDeckApi, 
+  removeCardFromDeckApi 
+} from '../services/api';
 
 export const useDecks = () => {
-  const [decks, setDecks] = useState<Deck[]>([]);
+  const queryClient = useQueryClient();
   const [selectedDeckId, setSelectedDeckId] = useState<number | null>(null);
-  const [selectedDeck, setSelectedDeck] = useState<any>(null);
 
-  const fetchDecks = useCallback(async () => {
-    try {
-      const data = await fetchDecksApi();
-      setDecks(data);
-    } catch (err) {
-      console.error(err);
-    }
-  }, []);
+  const { data: decks = [], isLoading: isLoadingDecks } = useQuery({
+    queryKey: ['decks'],
+    queryFn: fetchDecksApi,
+  });
 
-  const fetchDeckDetails = useCallback(async (id: number) => {
-    try {
-      const data = await fetchDeckDetailsApi(id);
-      setSelectedDeck(data);
-    } catch (err) {
-      console.error(err);
-    }
-  }, []);
+  const { data: selectedDeck = null, isLoading: isLoadingDeckDetails } = useQuery({
+    queryKey: ['decks', selectedDeckId],
+    queryFn: () => fetchDeckDetailsApi(selectedDeckId!),
+    enabled: !!selectedDeckId,
+  });
 
-  useEffect(() => {
-    fetchDecks();
-  }, [fetchDecks]);
+  const createDeckMutation = useMutation({
+    mutationFn: createDeckApi,
+    onSuccess: (newDeck) => {
+      queryClient.invalidateQueries({ queryKey: ['decks'] });
+      setSelectedDeckId(newDeck.id);
+    },
+  });
 
-  useEffect(() => {
-    if (selectedDeckId) {
-      fetchDeckDetails(selectedDeckId);
-    } else {
-      setSelectedDeck(null);
-    }
-  }, [selectedDeckId, fetchDeckDetails]);
+  const addCardMutation = useMutation({
+    mutationFn: ({ cardId, quantity }: { cardId: number; quantity: number }) => 
+      addCardToDeckApi(selectedDeckId!, cardId, quantity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['decks', selectedDeckId] });
+      // Also invalidate cards because inventory might have changed if we implement stock tracking
+      queryClient.invalidateQueries({ queryKey: ['cards'] });
+    },
+  });
 
-  const createDeck = async (name: string) => {
-    const newDeck = await createDeckApi(name);
-    await fetchDecks();
-    setSelectedDeckId(newDeck.id);
-    return newDeck;
-  };
-
-  const addCardToDeck = async (cardId: number, quantity: number) => {
-    if (!selectedDeckId) return;
-    await addCardToDeckApi(selectedDeckId, cardId, quantity);
-    await fetchDeckDetails(selectedDeckId);
-  };
-
-  const removeCardFromDeck = async (cardId: number, quantity: number) => {
-    if (!selectedDeckId) return;
-    await removeCardFromDeckApi(selectedDeckId, cardId, quantity);
-    await fetchDeckDetails(selectedDeckId);
-  };
+  const removeCardMutation = useMutation({
+    mutationFn: ({ cardId, quantity }: { cardId: number; quantity: number }) => 
+      removeCardFromDeckApi(selectedDeckId!, cardId, quantity),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['decks', selectedDeckId] });
+      queryClient.invalidateQueries({ queryKey: ['cards'] });
+    },
+  });
 
   return {
     decks,
     selectedDeckId,
     selectedDeck,
     setSelectedDeckId,
-    createDeck,
-    addCardToDeck,
-    removeCardFromDeck,
-    fetchDecks,
-    fetchDeckDetails
+    loading: isLoadingDecks || isLoadingDeckDetails,
+    createDeck: createDeckMutation.mutateAsync,
+    addCardToDeck: (cardId: number, quantity: number) => addCardMutation.mutateAsync({ cardId, quantity }),
+    removeCardFromDeck: (cardId: number, quantity: number) => removeCardMutation.mutateAsync({ cardId, quantity }),
+    fetchDecks: () => queryClient.invalidateQueries({ queryKey: ['decks'] }),
+    fetchDeckDetails: (id: number) => queryClient.invalidateQueries({ queryKey: ['decks', id] }),
   };
 };

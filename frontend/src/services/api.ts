@@ -39,6 +39,19 @@ export const createDeckApi = async (name: string) => {
   return res.json();
 };
 
+export const createCardApi = async (card: Omit<Card, 'id' | 'inDeck'>) => {
+  const res = await fetch('/api/cards', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(card)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to create card');
+  }
+  return res.json();
+};
+
 export const addCardToDeckApi = async (deckId: number, cardId: number, quantity: number) => {
   const res = await fetch(`/api/decks/${deckId}/cards`, {
     method: 'POST',
