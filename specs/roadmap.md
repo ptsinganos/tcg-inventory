@@ -33,3 +33,13 @@
     - Detailed architectural overview and "how it works" guide.
     - Extension guide for future features.
     - Technical documentation tailored for Junior/Senior engineers.
+
+## Phase 6: Reactive Data Architecture [IN PROGRESS]
+- **Transition to TanStack Query:**
+    - Replace manual `useState`/`useEffect` fetching with `useQuery`.
+    - Implement `useMutation` for data-modifying actions.
+- **Centralized Cache Management:**
+    - Global query client configuration.
+    - Simplified hook structure.
+- **AI Sync Optimization:**
+    - Reactive UI updates triggered by AI mutations via cache invalidation.
