@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-04-27
+- chore: mark Phase 6 as complete in roadmap
+- docs: update architecture and developer guide for reactive data architecture
+- feat: implement reactive data architecture with TanStack Query
+- docs: add Phase 6 Reactive Data Architecture specs and update roadmap
+- feat: enforce TCG rules, card equality, and comprehensive logging
+
+## 2026-04-25
+- docs: complete refactoring and documentation phase
+
 ## 2026-04-24
 - docs: establish specifications for Phase 5 Refactoring & Documentation
 - docs: update roadmap for Phase 5
