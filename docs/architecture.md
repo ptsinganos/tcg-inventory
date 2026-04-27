@@ -13,11 +13,12 @@ graph TD
 ## High-Level Components
 
 ### Frontend (React + Vite + TypeScript)
-- **App.tsx**: Central component managing views and coordinating state.
+- **App.tsx**: Central component managing views and local UI state.
+- **State Management (TanStack Query)**: Uses `@tanstack/react-query` for server state management, caching, and synchronization.
 - **Hooks**:
-  - `useCards`: Manages card inventory fetching, filtering, and pagination.
-  - `useDecks`: Manages deck listing, creation, and card assignment logic.
-- **Components**: Modular UI elements built with Vanilla CSS for high performance and custom aesthetics.
+  - `useCards`: Uses `useInfiniteQuery` for declarative card inventory fetching, filtering, and infinite scrolling.
+  - `useDecks`: Uses `useQuery` and `useMutation` for deck management, ensuring the UI stays in sync with the backend.
+- **Components**: Modular UI elements built with Vanilla CSS. Consumes data directly from hooks.
 - **Services**: `api.ts` provides a clean interface for all backend communication.
 
 ### Backend (Node.js + Express + TypeScript)
@@ -42,7 +43,7 @@ graph TD
 5. `ToolService` executes the corresponding logic (e.g., `query_cards` or `add_to_deck`).
 6. The results are fed back to the LLM.
 7. Steps 3-6 repeat until the LLM provides a final natural language response.
-8. The Frontend detects if a "mutation" (data change) occurred and refreshes the relevant UI components.
+8. The Frontend detects if a "mutation" (data change) occurred and calls `queryClient.invalidateQueries()` to trigger reactive updates across all subscribed components.
 
 ## Data Flow: Inventory Management
 - Inventory is initialized from CSV files in the `data/` directory during first boot.

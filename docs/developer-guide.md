@@ -15,7 +15,8 @@ This guide provides technical details for engineers looking to maintain or exten
 - **Constants**: Use `backend/src/config.ts` for all configuration and environment variables.
 
 ### Frontend Patterns
-- **Custom Hooks**: Encapsulate complex state logic and API interactions in hooks (e.g., `useCards`).
+- **Server State (TanStack Query)**: Use `useQuery` for data fetching and `useMutation` for data modifications. Always invalidate relevant queries on success to maintain UI consistency.
+- **Custom Hooks**: Encapsulate TanStack Query logic in hooks (e.g., `useCards`, `useDecks`). Avoid manual `useEffect` for data fetching.
 - **CSS**: Use BEM-like naming conventions for Vanilla CSS to avoid global namespace collisions.
 - **Components**: Prefer functional components and ensure they are focused on a single responsibility.
 

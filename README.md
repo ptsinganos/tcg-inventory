@@ -10,7 +10,7 @@ An intuitive Pokémon TCG card inventory and deck management platform powered by
 - **Responsive UI**: Modern, fast interface built with React and Vanilla CSS.
 
 ## Tech Stack
-- **Frontend**: React, Vite, TypeScript, Vitest.
+- **Frontend**: React, TanStack Query, Vite, TypeScript, Vitest.
 - **Backend**: Node.js, Express, TypeScript, SQLite (better-sqlite3).
 - **AI**: OpenAI-compatible API (vLLM, Ollama, etc.).
 - **Containerization**: Docker & Docker Compose.
