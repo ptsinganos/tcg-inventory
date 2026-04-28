@@ -43,3 +43,24 @@
     - Simplified hook structure.
 - **AI Sync Optimization:**
     - Reactive UI updates triggered by AI mutations via cache invalidation.
+
+## Phase 7: Agentic Intelligence & Planning
+- **LangGraph Integration:**
+    - Upgrade AI agent with a planning-based architecture for multi-step tasks.
+    - Improve reliability of card updates and complex inventory queries.
+- **Refined Default Values:**
+    - Standardize and optimize default values for card creation across AI and manual entry.
+
+## Phase 8: Interactive Inventory & Logging
+- **Grid-based Manual Editing:**
+    - Allow users to click on cards in the grid to edit their details directly.
+- **Transaction Log Viewer:**
+    - Dedicated UI for viewing and filtering the history of all inventory/deck changes.
+- **Regulation Field Validation:**
+    - Support for flexible regulation marks (D-Z, empty) in card forms.
+
+## Phase 9: Bulk Inventory Management
+- **CSV Bulk Import/Replace:**
+    - Functionality to replace or update the entire inventory database from CSV files.
+- **Dependency-aware Import Logic:**
+    - Logic to handle card availability and deck assignments correctly during bulk imports.
