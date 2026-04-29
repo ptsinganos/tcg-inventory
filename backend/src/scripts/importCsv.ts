@@ -42,7 +42,7 @@ export const importCards = (dbInstance = db) => {
       records.forEach((record: any) => {
         const available = parseInt(record.Available) || 0;
         const inDeck = parseInt(record['In deck']) || 0;
-        const result = insertStmt.run(record.Name, record.Regulation || '-', available, inDeck, file.type);
+        const result = insertStmt.run(record.Name, record.Regulation || 'G', available, inDeck, file.type);
         const cardId = result.lastInsertRowid as number;
         
         if (available > 0) {

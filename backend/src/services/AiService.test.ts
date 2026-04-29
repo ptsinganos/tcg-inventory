@@ -1,5 +1,32 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { AiParser } from '../utils/AiParser.js';
+import { AiService } from './AiService.js';
+import { AgentService } from './AgentService.js';
+
+vi.mock('./AgentService.js', () => ({
+  AgentService: {
+    chat: vi.fn().mockResolvedValue({ role: 'assistant', content: 'Delegated response', mutationOccurred: false })
+  }
+}));
+
+describe('AiService', () => {
+  it('should delegate chat to AgentService', async () => {
+    const messages = [{ role: 'user', content: 'Hello' }];
+    const response = await AiService.chat(messages);
+
+    expect(response.content).toBe('Delegated response');
+    expect(AgentService.chat).toHaveBeenCalled();
+  });
+
+  it('should ensure system prompt is present', async () => {
+    const messages = [{ role: 'user', content: 'Hello' }];
+    await AiService.chat(messages);
+
+    const callArgs = (AgentService.chat as any).mock.calls[0][0];
+    expect(callArgs[0].role).toBe('system');
+    expect(callArgs[0].content).toContain('TCG Inventory Assistant');
+  });
+});
 
 describe('AiService Tool Parsing (via AiParser)', () => {
   it('should parse XML tool calls correctly', () => {
