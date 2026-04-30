@@ -1,7 +1,9 @@
 import { Router } from 'express';
-import db, { getCards, createCard } from '../db/database.js';
+import db, { getCards, createCard, updateCard } from '../db/database.js';
 
 const router = Router();
+
+const VALID_REGULATIONS = /^[D-Z]|-$/;
 
 router.get('/regulations', (req, res) => {
   const regulations = db.prepare("SELECT DISTINCT regulation FROM cards WHERE regulation IS NOT NULL AND regulation != '' ORDER BY regulation").all();
@@ -25,6 +27,9 @@ router.post('/', (req, res) => {
   if (!name || !type) {
     return res.status(400).json({ error: 'Name and Type are required' });
   }
+  if (regulation && regulation !== '' && !VALID_REGULATIONS.test(regulation)) {
+    return res.status(400).json({ error: 'Invalid regulation mark. Must be a single uppercase letter (D-Z) or "-"' });
+  }
   try {
     const id = createCard({ 
       name, 
@@ -34,6 +39,27 @@ router.post('/', (req, res) => {
     });
     
     res.status(201).json({ id, name, type, regulation, available });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+router.put('/:id', (req, res) => {
+  const { id } = req.params;
+  const { name, type, regulation, available } = req.body;
+  
+  if (regulation && regulation !== '' && !VALID_REGULATIONS.test(regulation)) {
+    return res.status(400).json({ error: 'Invalid regulation mark. Must be a single uppercase letter (D-Z) or "-"' });
+  }
+
+  try {
+    updateCard(parseInt(id), { 
+      name, 
+      type, 
+      regulation, 
+      available: available !== undefined ? parseInt(available as string) : undefined 
+    });
+    res.json({ message: 'Card updated successfully' });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

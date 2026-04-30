@@ -6,6 +6,7 @@ import CardGrid from './components/CardGrid';
 import DeckList from './components/DeckList';
 import DeckEditor from './components/DeckEditor';
 import CardForm from './components/CardForm';
+import TransactionList from './components/TransactionList';
 import Chatbox from './components/Chatbox';
 import Toast, { type ToastProps } from './components/Toast';
 import { useCards } from './hooks/useCards';
@@ -19,6 +20,7 @@ function App() {
   const [activeView, setActiveView] = useState<View>(VIEWS.CARDS);
   const [filters, setFilters] = useState({ type: '', regulation: '', name: '' });
   const [toasts, setToasts] = useState<Omit<ToastProps, 'onClose'>[]>([]);
+  const [editingCard, setEditingCard] = useState<Card | null>(null);
 
   const { 
     cards, 
@@ -95,6 +97,16 @@ function App() {
     addToast('AI updated inventory', 'info');
   }, [addToast]);
 
+  const handleEditCard = (card: Card) => {
+    setEditingCard(card);
+    setActiveView(VIEWS.ADD_CARD);
+  };
+
+  const handleCancelForm = () => {
+    setEditingCard(null);
+    setActiveView(VIEWS.CARDS);
+  };
+
   const totalCardsInDeck = selectedDeck?.cards.reduce((sum: number, c: any) => sum + c.quantity, 0) ?? 0;
 
   return (
@@ -124,6 +136,7 @@ function App() {
               <CardGrid 
                 cards={cards} 
                 onAddToDeck={selectedDeckId ? handleAddToDeck : undefined} 
+                onEdit={handleEditCard}
                 loading={loadingCards} 
               />
               {hasNextPage && (
@@ -158,13 +171,18 @@ function App() {
       )}
       {activeView === VIEWS.ADD_CARD && (
         <CardForm 
+          initialData={editingCard || undefined}
           onSuccess={() => { 
             setActiveView(VIEWS.CARDS); 
-            addToast('Card added to inventory', 'success');
+            addToast(editingCard ? 'Card updated' : 'Card added to inventory', 'success');
+            setEditingCard(null);
           }} 
           onError={(msg) => addToast(msg, 'error')}
-          onCancel={() => setActiveView(VIEWS.CARDS)} 
+          onCancel={handleCancelForm} 
         />
+      )}
+      {activeView === VIEWS.TRANSACTIONS && (
+        <TransactionList />
       )}
     </Layout>
   );

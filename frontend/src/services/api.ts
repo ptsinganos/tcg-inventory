@@ -29,6 +29,17 @@ export const fetchDeckDetailsApi = async (id: number): Promise<Deck & { cards: (
   return res.json();
 };
 
+export const fetchTransactionsApi = async (page: number, pageSize: number, type: string = 'all'): Promise<{ logs: any[], total: number }> => {
+  const params = new URLSearchParams({
+    limit: pageSize.toString(),
+    offset: (page * pageSize).toString(),
+    type
+  }).toString();
+  const res = await fetch(`/api/transactions?${params}`);
+  if (!res.ok) throw new Error('Failed to fetch transactions');
+  return res.json();
+};
+
 export const createDeckApi = async (name: string) => {
   const res = await fetch('/api/decks', {
     method: 'POST',
@@ -48,6 +59,19 @@ export const createCardApi = async (card: Omit<Card, 'id' | 'inDeck'>) => {
   if (!res.ok) {
     const err = await res.json();
     throw new Error(err.error || 'Failed to create card');
+  }
+  return res.json();
+};
+
+export const updateCardApi = async ({ id, ...card }: Partial<Card> & { id: number }) => {
+  const res = await fetch(`/api/cards/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(card)
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to update card');
   }
   return res.json();
 };

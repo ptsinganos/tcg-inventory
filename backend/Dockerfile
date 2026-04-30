@@ -31,6 +31,9 @@ RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 
+# Copy root .env for production use
+COPY .env /app/.env
+
 COPY backend/package*.json ./backend/
 COPY shared ./shared
 COPY data ./data
@@ -43,5 +46,6 @@ COPY --from=build /app/backend/dist ./dist
 EXPOSE 3001
 ENV PORT=3001
 ENV NODE_ENV=production
+ENV DOCKER_ENV=true
 
 CMD ["node", "dist/backend/src/index.js"]

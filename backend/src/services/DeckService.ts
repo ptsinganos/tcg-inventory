@@ -64,7 +64,7 @@ export class DeckService {
       db.prepare('UPDATE cards SET available = available - ?, inDeck = inDeck + ? WHERE id = ?')
         .run(quantity, quantity, cardId);
 
-      TransactionService.logTransaction(cardId, -quantity, `Added ${quantity} to deck "${deck.name}" (ID: ${deckId})`);
+      TransactionService.logTransaction(cardId, -quantity, `Added ${quantity} to deck "${deck.name}" (ID: ${deckId})`, 'deck');
     });
 
     transaction();
@@ -92,7 +92,7 @@ export class DeckService {
         .run(quantity, quantity, cardId);
 
       // Log transaction
-      TransactionService.logTransaction(cardId, quantity, `Removed ${quantity} from deck "${deck.name}" (ID: ${deckId})`);
+      TransactionService.logTransaction(cardId, quantity, `Removed ${quantity} from deck "${deck.name}" (ID: ${deckId})`, 'deck');
     });
 
     transaction();

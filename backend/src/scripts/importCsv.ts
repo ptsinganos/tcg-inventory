@@ -46,7 +46,7 @@ export const importCards = (dbInstance = db) => {
         const cardId = result.lastInsertRowid as number;
         
         if (available > 0) {
-          TransactionService.logTransaction(cardId, available, `CSV Import from ${file.name}`, dbInstance);
+          TransactionService.logTransaction(cardId, available, `CSV Import from ${file.name}`, 'inventory', dbInstance);
         }
       });
     })();

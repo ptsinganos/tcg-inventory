@@ -1,9 +1,10 @@
 import React from 'react';
+import { VIEWS, type View } from '../constants';
 import './Sidebar.css';
 
 interface SidebarProps {
-  activeView: 'cards' | 'decks' | 'add-card';
-  onViewChange: (view: 'cards' | 'decks' | 'add-card') => void;
+  activeView: View;
+  onViewChange: (view: View) => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange }) => {
@@ -12,24 +13,32 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange }) => {
       <ul className="sidebar-list">
         <li>
           <button 
-            className={activeView === 'cards' ? 'active' : ''} 
-            onClick={() => onViewChange('cards')}
+            className={activeView === VIEWS.CARDS ? 'active' : ''} 
+            onClick={() => onViewChange(VIEWS.CARDS)}
           >
             All Cards
           </button>
         </li>
         <li>
           <button 
-            className={activeView === 'decks' ? 'active' : ''} 
-            onClick={() => onViewChange('decks')}
+            className={activeView === VIEWS.DECKS ? 'active' : ''} 
+            onClick={() => onViewChange(VIEWS.DECKS)}
           >
             My Decks
           </button>
         </li>
+        <li>
+          <button 
+            className={activeView === VIEWS.TRANSACTIONS ? 'active' : ''} 
+            onClick={() => onViewChange(VIEWS.TRANSACTIONS)}
+          >
+            Transaction History
+          </button>
+        </li>
         <li style={{ marginTop: 'auto', borderTop: '1px solid #ddd', paddingTop: '1rem' }}>
           <button 
-            className={activeView === 'add-card' ? 'active' : ''} 
-            onClick={() => onViewChange('add-card')}
+            className={activeView === VIEWS.ADD_CARD ? 'active' : ''} 
+            onClick={() => onViewChange(VIEWS.ADD_CARD)}
           >
             + Add New Card
           </button>

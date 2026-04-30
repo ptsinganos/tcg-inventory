@@ -5,6 +5,7 @@ import './CardGrid.css';
 interface CardGridProps {
   cards: Card[];
   onAddToDeck?: (card: Card) => void;
+  onEdit?: (card: Card) => void;
   loading?: boolean;
 }
 
@@ -17,7 +18,7 @@ const CardSkeleton = () => (
   </div>
 );
 
-const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck, loading }) => {
+const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck, onEdit, loading }) => {
   if (loading && cards.length === 0) {
     return (
       <div className="card-grid">
@@ -39,15 +40,25 @@ const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck, loading }) => {
             <span>Available: {card.available}</span>
             <span>In Deck: {card.inDeck}</span>
           </div>
-          {onAddToDeck && (
-            <button 
-              className="add-button" 
-              onClick={() => onAddToDeck(card)}
-              disabled={card.available <= 0}
-            >
-              Add to Deck
-            </button>
-          )}
+          <div className="card-actions">
+            {onAddToDeck && (
+              <button 
+                className="add-button" 
+                onClick={() => onAddToDeck(card)}
+                disabled={card.available <= 0}
+              >
+                Add to Deck
+              </button>
+            )}
+            {onEdit && (
+              <button 
+                className="edit-button" 
+                onClick={() => onEdit(card)}
+              >
+                Edit
+              </button>
+            )}
+          </div>
         </div>
       ))}
       {loading && [...Array(4)].map((_, i) => <CardSkeleton key={`loading-${i}`} />)}

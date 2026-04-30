@@ -34,6 +34,7 @@ export const schema = `
   CREATE TABLE IF NOT EXISTS transaction_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     card_id INTEGER,
+    type TEXT DEFAULT 'inventory', -- 'inventory' or 'deck'
     change INTEGER, -- positive for addition, negative for removal
     reason TEXT,
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -43,6 +44,12 @@ export const schema = `
 
 export const initDb = (dbInstance = db) => {
   dbInstance.exec(schema);
+  // Migration: add type column if it doesn't exist
+  try {
+    dbInstance.prepare("ALTER TABLE transaction_logs ADD COLUMN type TEXT DEFAULT 'inventory'").run();
+  } catch (e) {
+    // Column already exists
+  }
 };
 
 export const getCards = (filters: { type?: string, regulation?: string, name?: string, limit?: number, offset?: number }, dbInstance = db) => {
@@ -81,7 +88,7 @@ export const createCard = (card: { name: string, type: string, regulation?: stri
   const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
   const cardId = result.lastInsertRowid as number;
   
-  TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, dbInstance);
+  TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, 'inventory', dbInstance);
   
   return cardId;
 };
@@ -102,7 +109,7 @@ export const updateCard = (id: number, updates: Partial<{ name: string, type: st
   if (updates.available !== undefined) {
     const diff = updates.available - current.available;
     if (diff !== 0) {
-      TransactionService.logTransaction(id, diff, `Manual update of quantity for ${current.name}`, dbInstance);
+      TransactionService.logTransaction(id, diff, `Manual update of quantity for ${current.name}`, 'inventory', dbInstance);
     }
   }
 };
