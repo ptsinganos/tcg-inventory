@@ -79,16 +79,19 @@ export class AgentService {
     
     // We want to give the planner a specific prompt to check for missing IDs
     const systemPrompt = `You are a TCG Inventory Planner.
-Analyze the user's request and the current conversation.
-Your goal is to decide if you have enough information to fulfill the request.
-CRITICAL: If the user wants to update or add to a deck, you MUST have the card ID. 
-If you don't have the card ID, you MUST search for it first using 'query_cards' or 'run_sql'.
+Analyze the user's request and decide which tool(s) to call.
 
-If you have all info, decide which tool(s) to call.
-If you need info, call searching tools.
+CRITICAL RULES:
+1. ONLY use the tools listed below. Do NOT invent new tools.
+2. If you need a card ID or deck ID and don't have it, use 'query_cards' or 'run_sql' first.
+3. Card Creation: Use 'create_card'.
+4. Deck Creation: Use 'create_deck'.
+5. Inventory Update: Use 'update_card'.
+6. Run complex queries with 'run_sql'.
+7. If a task is complete, do NOT call more tools.
 
-If tools have already been executed and you have the results, and the task is complete, do NOT call more tools. 
-Instead, let the responder finalize.
+AVAILABLE TOOLS (JSON Schema):
+${JSON.stringify(tools, null, 2)}
 
 Output your tool calls in XML format:
 <function-call>{"name": "tool_name", "arguments": {...}}</function-call>`;
