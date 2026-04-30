@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-04-30
+- feat: complete interactive inventory and logging (Phase 8)
+- Merge branch 'master' into feat/interactive-inventory
+- docs: update changelog for Phase 7
 - test: add live LLM integration tests and improve agent planner prompt
 - test: implement comprehensive AI assistant test suite and align tool-call structures
 
@@ -8,6 +11,7 @@
 - feat: implement agentic intelligence with LangGraph (Phase 7)
 
 ## 2026-04-28
+- Add Phase 8 spec: Interactive Inventory & Logging
 - Add Phase 7 spec: Agentic Intelligence & Planning
 - Update roadmap
 
