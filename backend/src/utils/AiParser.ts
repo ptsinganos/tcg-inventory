@@ -52,14 +52,12 @@ export class AiParser {
       const call = this.tryParseJson(match[1]);
       if (call && call.name) {
         toolCalls.push({
-          id: `call_${Math.random().toString(36).substr(2, 9)}`,
-          type: 'function',
-          function: {
-            name: call.name,
-            arguments: typeof call.arguments === 'string' 
-              ? call.arguments 
-              : JSON.stringify(call.arguments || {}),
-          },
+          id: `call_${Math.random().toString(36).substring(2, 11)}`,
+          type: 'tool_call',
+          name: call.name,
+          args: typeof call.arguments === 'string' 
+            ? JSON.parse(call.arguments) 
+            : (call.arguments || {}),
         });
       }
     }
@@ -100,14 +98,12 @@ export class AiParser {
       for (const call of calls) {
         if (call && typeof call === 'object' && call.name) {
           toolCalls.push({
-            id: `call_raw_${Math.random().toString(36).substr(2, 9)}`,
-            type: 'function',
-            function: {
-              name: call.name,
-              arguments: typeof call.arguments === 'string' 
-                ? call.arguments 
-                : JSON.stringify(call.arguments || {}),
-            },
+            id: `call_raw_${Math.random().toString(36).substring(2, 11)}`,
+            type: 'tool_call',
+            name: call.name,
+            args: typeof call.arguments === 'string' 
+              ? JSON.parse(call.arguments) 
+              : (call.arguments || {}),
           });
         }
       }

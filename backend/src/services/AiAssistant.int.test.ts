@@ -1,0 +1,156 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import Database from 'better-sqlite3';
+import { AgentService } from './AgentService.js';
+import { CONFIG } from '../config.js';
+
+/**
+ * Integration test for AI Assistant using REAL LLM and MOCKED DB.
+ * Requires vLLM server running at http://localhost:8000
+ */
+describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
+  let db: any;
+
+  // Ensure config points to the live model
+  CONFIG.VLLM_API_URL = 'http://localhost:8000/v1';
+  CONFIG.VLLM_API_KEY = 'no-key';
+  CONFIG.MODEL_NAME = 'Qwen/Qwen2.5-Coder-7B-Instruct-GPTQ-Int4';
+
+  // Mock the database module to use an in-memory instance
+  vi.mock('../db/database.js', async () => {
+    const Database = (await import('better-sqlite3')).default;
+    const db = new Database(':memory:');
+    
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        regulation TEXT,
+        available INTEGER DEFAULT 0,
+        inDeck INTEGER DEFAULT 0,
+        type TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS decks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        description TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS deck_cards (
+        deck_id INTEGER,
+        card_id INTEGER,
+        quantity INTEGER DEFAULT 1,
+        FOREIGN KEY (deck_id) REFERENCES decks(id),
+        FOREIGN KEY (card_id) REFERENCES cards(id),
+        PRIMARY KEY (deck_id, card_id)
+      );
+
+      CREATE TABLE IF NOT EXISTS transaction_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        card_id INTEGER,
+        change INTEGER,
+        reason TEXT,
+        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (card_id) REFERENCES cards(id)
+      );
+    `);
+
+    return {
+      default: db,
+      getCards: (filters: any) => {
+        let query = 'SELECT * FROM cards WHERE 1=1';
+        const params: any[] = [];
+        if (filters.type) {
+          query += ' AND type = ?';
+          params.push(filters.type);
+        }
+        if (filters.regulation) {
+          query += ' AND regulation = ?';
+          params.push(filters.regulation);
+        }
+        if (filters.name) {
+          query += ' AND name LIKE ?';
+          params.push(`%${filters.name}%`);
+        }
+        return db.prepare(query).all(...params);
+      },
+      createCard: (card: any) => {
+        const stmt = db.prepare('INSERT INTO cards (name, type, regulation, available) VALUES (?, ?, ?, ?)');
+        const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
+        return result.lastInsertRowid;
+      },
+      updateCard: (id: number, updates: any) => {
+        const keys = Object.keys(updates);
+        const fields = keys.map(k => `${k} = ?`).join(', ');
+        const values = Object.values(updates);
+        db.prepare(`UPDATE cards SET ${fields} WHERE id = ?`).run(...values, id);
+      },
+      initDb: vi.fn()
+    };
+  });
+
+  beforeEach(async () => {
+    const dbModule = await import('../db/database.js');
+    db = dbModule.default;
+    
+    // Clear tables
+    db.prepare('DELETE FROM deck_cards').run();
+    db.prepare('DELETE FROM transaction_logs').run();
+    db.prepare('DELETE FROM decks').run();
+    db.prepare('DELETE FROM cards').run();
+
+    // Seed basic data
+    db.prepare("INSERT INTO cards (id, name, type, regulation, available) VALUES (1, 'Professor Turo', 'supporter', 'G', 4)").run();
+    db.prepare("INSERT INTO decks (id, name) VALUES (1, 'Future Box')").run();
+  });
+
+  it('should search for cards using live LLM', async () => {
+    const result = await AgentService.chat([{ role: 'user', content: 'Search for Professor Turo cards.' }]);
+    
+    expect(result.content).toBeDefined();
+    expect(result.content.toLowerCase()).toContain('turo');
+  }, 30000);
+
+  it('should create a new card via live LLM', async () => {
+    await AgentService.chat([{ role: 'user', content: "Add a new supporter card 'Iono' with 3 copies." }]);
+    
+    const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get();
+    expect(card).toBeDefined();
+    expect(card.available).toBe(3);
+    expect(card.type).toBe('supporter');
+  }, 30000);
+
+  it('should create a deck via live LLM', async () => {
+    await AgentService.chat([{ role: 'user', content: "Create a new deck called 'Gardevoir EX'." }]);
+    
+    const deck = db.prepare("SELECT * FROM decks WHERE name = 'Gardevoir EX'").get();
+    expect(deck).toBeDefined();
+  }, 30000);
+
+  it('should add a card to a deck via live LLM (multi-step)', async () => {
+    // This requires the LLM to search for the card ID first (or at least handle the add if it feels confident)
+    // The AgentService system prompt instructs it to search if IDs are unknown.
+    await AgentService.chat([{ role: 'user', content: "Add 2 copies of 'Professor Turo' to my 'Future Box' deck." }]);
+    
+    const deckCard = db.prepare(`
+      SELECT dc.* FROM deck_cards dc 
+      JOIN cards c ON dc.card_id = c.id 
+      JOIN decks d ON dc.deck_id = d.id 
+      WHERE c.name = 'Professor Turo' AND d.name = 'Future Box'
+    `).get();
+    
+    expect(deckCard).toBeDefined();
+    expect(deckCard.quantity).toBe(2);
+  }, 45000);
+
+  it('should handle complex natural language queries', async () => {
+    const result = await AgentService.chat([{ role: 'user', content: 'How many decks do I have and what are their names?' }]);
+    
+    const content = result.content.toLowerCase();
+    expect(content).toContain('future box');
+    const hasOne = content.includes('1') || content.includes('one');
+    expect(hasOne).toBe(true);
+  }, 30000);
+});

@@ -73,12 +73,12 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
   return dbInstance.prepare(query).all(...params);
 };
 
-export const createCard = (card: { name: string, type: string, regulation: string, available: number }, dbInstance = db) => {
+export const createCard = (card: { name: string, type: string, regulation?: string, available: number }, dbInstance = db) => {
   const stmt = dbInstance.prepare(`
     INSERT INTO cards (name, type, regulation, available, inDeck)
     VALUES (?, ?, ?, ?, 0)
   `);
-  const result = stmt.run(card.name, card.type, card.regulation, card.available);
+  const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
   const cardId = result.lastInsertRowid as number;
   
   TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, dbInstance);
