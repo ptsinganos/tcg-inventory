@@ -52,6 +52,10 @@ export class ToolService {
         updateCard(args.id, { available: args.available });
         result = { success: true };
         break;
+      case 'delete_deck':
+        DeckService.deleteDeck(args.id);
+        result = { success: true };
+        break;
       case 'run_sql':
         if (!args.sql.trim().toLowerCase().startsWith('select')) {
           throw new Error('Only SELECT queries are allowed for safety.');

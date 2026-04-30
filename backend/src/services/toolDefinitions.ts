@@ -137,4 +137,18 @@ export const tools = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_deck',
+      description: 'Delete a deck and return all its cards to the inventory.',
+      parameters: {
+        type: 'object',
+        properties: {
+          id: { type: 'number', description: 'The ID of the deck to delete' },
+        },
+        required: ['id'],
+      },
+    },
+  },
 ];

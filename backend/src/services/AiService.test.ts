@@ -34,8 +34,8 @@ describe('AiService Tool Parsing (via AiParser)', () => {
     const toolCalls = AiParser.parseXmlToolCalls(content);
 
     expect(toolCalls).toHaveLength(1);
-    expect(toolCalls[0].function.name).toBe('get_cards');
-    expect(JSON.parse(toolCalls[0].function.arguments).name).toBe('Pikachu');
+    expect(toolCalls[0].name).toBe('get_cards');
+    expect(toolCalls[0].args.name).toBe('Pikachu');
   });
 
   it('should handle multiple XML tool calls', () => {
@@ -43,8 +43,8 @@ describe('AiService Tool Parsing (via AiParser)', () => {
     const toolCalls = AiParser.parseXmlToolCalls(content);
 
     expect(toolCalls).toHaveLength(2);
-    expect(toolCalls[0].function.name).toBe('call1');
-    expect(toolCalls[1].function.name).toBe('call2');
+    expect(toolCalls[0].name).toBe('call1');
+    expect(toolCalls[1].name).toBe('call2');
   });
 
   it('should repair JSON with single quotes', () => {
@@ -52,7 +52,7 @@ describe('AiService Tool Parsing (via AiParser)', () => {
     const toolCalls = AiParser.parseXmlToolCalls(content);
 
     expect(toolCalls).toHaveLength(1);
-    expect(toolCalls[0].function.name).toBe('get_cards');
+    expect(toolCalls[0].name).toBe('get_cards');
   });
 
   it('should repair JSON with unquoted keys', () => {
@@ -60,7 +60,7 @@ describe('AiService Tool Parsing (via AiParser)', () => {
     const toolCalls = AiParser.parseXmlToolCalls(content);
 
     expect(toolCalls).toHaveLength(1);
-    expect(toolCalls[0].function.name).toBe('get_cards');
+    expect(toolCalls[0].name).toBe('get_cards');
   });
 
   it('should handle trailing content inside XML tags', () => {
@@ -68,7 +68,7 @@ describe('AiService Tool Parsing (via AiParser)', () => {
     const toolCalls = AiParser.parseXmlToolCalls(content);
 
     expect(toolCalls).toHaveLength(1);
-    expect(toolCalls[0].function.name).toBe('get_cards');
+    expect(toolCalls[0].name).toBe('get_cards');
   });
 
   it('should return empty array if no XML tool calls found', () => {

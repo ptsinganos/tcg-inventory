@@ -125,8 +125,8 @@ Output your tool calls in XML format:
       const isDuplicate = toolCalls.every(tc => 
         previousAiMessages.some(prev => 
           prev.tool_calls?.some(prevTc => 
-            prevTc.function.name === tc.function.name && 
-            (prevTc.function.arguments === (typeof tc.function.arguments === 'string' ? tc.function.arguments : JSON.stringify(tc.function.arguments)))
+            prevTc.name === tc.name && 
+            JSON.stringify(prevTc.args) === JSON.stringify(tc.args)
           )
         )
       );
@@ -137,20 +137,8 @@ Output your tool calls in XML format:
         };
       }
 
-      // Ensure the format is exactly what LangChain expects for ChatOpenAI
-      const formattedToolCalls = toolCalls.map(tc => ({
-        id: tc.id || `call_${Math.random().toString(36).substring(7)}`,
-        type: "function",
-        function: {
-          name: tc.function.name,
-          arguments: typeof tc.function.arguments === 'string' 
-            ? tc.function.arguments 
-            : JSON.stringify(tc.function.arguments)
-        }
-      }));
-      
       return {
-        messages: [new AIMessage({ content: content, tool_calls: formattedToolCalls as any })],
+        messages: [new AIMessage({ content: content, tool_calls: toolCalls as any })],
         nextStep: "executor"
       };
     }
@@ -176,10 +164,8 @@ Output your tool calls in XML format:
     let mutationOccurred = false;
 
     for (const tc of toolCalls) {
-      const name = tc.function.name;
-      const args = typeof tc.function.arguments === 'string' 
-        ? JSON.parse(tc.function.arguments)
-        : tc.function.arguments;
+      const name = tc.name;
+      const args = tc.args;
       
       try {
         const result = await ToolService.executeTool(name, args);
