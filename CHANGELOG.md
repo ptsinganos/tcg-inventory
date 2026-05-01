@@ -1,6 +1,9 @@
 # Changelog
 
 ## 2026-05-01
+- feat: implement Phase 9 bulk inventory management and maintenance UI
+- Merge branch 'master' into feat/bulk-management
+- docs: update changelog
 - feat: refine AI logic, improve deck builder UX, and fix transaction sorting
 
 ## 2026-04-30
@@ -15,6 +18,7 @@
 - feat: implement agentic intelligence with LangGraph (Phase 7)
 
 ## 2026-04-28
+- Add Phase 9 spec: Bulk Inventory Management
 - Add Phase 8 spec: Interactive Inventory & Logging
 - Add Phase 7 spec: Agentic Intelligence & Planning
 - Update roadmap
