@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-05-01
+- feat: refine AI logic, improve deck builder UX, and fix transaction sorting
+
 ## 2026-04-30
 - docs: update changelog for Phase 8
 - feat: complete interactive inventory and logging (Phase 8)
