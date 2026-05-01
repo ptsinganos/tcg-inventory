@@ -40,6 +40,7 @@ vi.mock('../db/database.js', async () => {
     CREATE TABLE IF NOT EXISTS transaction_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       card_id INTEGER,
+      type TEXT DEFAULT 'inventory',
       change INTEGER,
       reason TEXT,
       timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,

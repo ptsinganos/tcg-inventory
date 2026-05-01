@@ -72,6 +72,6 @@ describe('Database Operations', () => {
     const logs = db.prepare('SELECT * FROM transaction_logs WHERE card_id = 1 ORDER BY id DESC').all();
     expect(logs).toHaveLength(2);
     expect(logs[0].change).toBe(5); // 10 - 5
-    expect(logs[0].reason).toContain('Manual update');
+    expect(logs[0].reason).toContain('Update for Pikachu');
   });
 });

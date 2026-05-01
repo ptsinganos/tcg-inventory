@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-04-30
+- docs: update changelog for Phase 8
 - feat: complete interactive inventory and logging (Phase 8)
 - Merge branch 'master' into feat/interactive-inventory
 - docs: update changelog for Phase 7

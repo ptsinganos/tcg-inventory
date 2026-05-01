@@ -48,7 +48,6 @@ export class AgentService {
    * Configures and returns the LangChain ChatOpenAI model.
    */
   private static getModel() {
-    console.error(`[AgentService] Creating model: ${CONFIG.MODEL_NAME} at ${CONFIG.VLLM_API_URL}`);
     return new ChatOpenAI({
       model: CONFIG.MODEL_NAME,
       temperature: 0,
@@ -64,7 +63,12 @@ export class AgentService {
       // Some models (like Qwen via vLLM) are picky about AIMessages with only tool_calls 
       // especially if we generated the IDs ourselves and they don't match exactly what the model expects.
       if (msg instanceof AIMessage && msg.tool_calls && msg.tool_calls.length > 0) {
-        return new AIMessage({ content: msg.content || "I am performing some actions..." });
+        // We MUST preserve tool_calls so that ToolMessages can be linked to them in the conversation history.
+        // However, we ensure content is not empty as some models require it.
+        return new AIMessage({ 
+          content: msg.content || "I am performing some actions...",
+          tool_calls: msg.tool_calls 
+        });
       }
       return msg;
     });
@@ -81,20 +85,26 @@ export class AgentService {
     const systemPrompt = `You are a TCG Inventory Planner.
 Analyze the user's request and decide which tool(s) to call.
 
-CRITICAL RULES:
-1. ONLY use the tools listed below. Do NOT invent new tools.
-2. If you need a card ID or deck ID and don't have it, use 'query_cards' or 'run_sql' first.
-3. Card Creation: Use 'create_card'.
-4. Deck Creation: Use 'create_deck'.
-5. Inventory Update: Use 'update_card'.
-6. Run complex queries with 'run_sql'.
-7. If a task is complete, do NOT call more tools.
+OPERATIONAL RULES:
+1. ONLY use the tools provided in the JSON schema below.
+2. RESEARCH FIRST: If a user mentions a card or deck by NAME, you MUST search for its ID using 'query_cards' or 'run_sql' before attempting any modification (update, delete, add to deck).
+3. NO PLACEHOLDERS: NEVER use placeholders like '{{id}}' or 'card_id'. If you don't have an ID, search for it first.
+4. SEQUENTIAL LOGIC: If a task requires information from a tool output (like an ID), ONLY output that search tool call. Wait for the result before issuing the next dependent call.
+5. MINIMAL FILTERS: In 'query_cards', ONLY use filters explicitly mentioned by the user. Do NOT use 'type' or 'regulation' unless the user specifically included them in their request. 
+   - Example: If the user says "Search for Pikachu", use { "name": "Pikachu" }. Do NOT use { "name": "Pikachu", "regulation": "G" }.
+   - Hallucinating filters causes search failures. Only filter by 'name' for name-based searches.
+6. MODIFICATIONS: 
+   - Use 'update_card' with negative 'change' to remove from inventory.
+   - Use 'remove_from_deck' to remove from a deck.
+   - All ID-based tools require verified IDs from previous steps.
 
 AVAILABLE TOOLS (JSON Schema):
 ${JSON.stringify(tools, null, 2)}
 
+FORMATTING:
 Output your tool calls in XML format:
-<function-call>{"name": "tool_name", "arguments": {...}}</function-call>`;
+<function-call>{"name": "tool_name", "arguments": {...}}</function-call>
+Do NOT use markdown code blocks for tool calls. If a task is complete, respond with natural language.`;
 
     const messages = [
       new SystemMessage(systemPrompt),
@@ -111,6 +121,7 @@ Output your tool calls in XML format:
     
     // Parse tool calls from response
     let content = response.content as string;
+    console.log("Response content: ", content)
     let toolCalls: any[] = [];
     
     if (content.includes('<function-call>')) {
@@ -170,6 +181,19 @@ Output your tool calls in XML format:
       const name = tc.name;
       const args = tc.args;
       
+      // Safety check: if any argument looks like a placeholder, abort this call
+      const hasPlaceholder = Object.values(args).some(val => 
+        typeof val === 'string' && (val.includes('{{') || /^[a-z_]+_id$/i.test(val))
+      );
+
+      if (hasPlaceholder) {
+        toolOutputs.push(new ToolMessage({
+          tool_call_id: tc.id!,
+          content: JSON.stringify({ error: `Tool call aborted: placeholder detected in arguments. Please search for the correct ID first.` }),
+        }));
+        continue;
+      }
+
       try {
         const result = await ToolService.executeTool(name, args);
         if (['create_deck', 'add_to_deck', 'remove_from_deck', 'delete_deck', 'create_card', 'update_card'].includes(name)) {
@@ -201,8 +225,12 @@ Output your tool calls in XML format:
   private static async responder(state: AgentStateType) {
     const model = this.getModel();
     const systemPrompt = `You are a TCG Inventory Assistant. 
-Summarize the actions taken and provide a final helpful response to the user.
-If a search was performed, use that info to confirm details.`;
+Provide a final helpful response to the user based on the actions taken.
+
+IMPORTANT:
+1. If a search was performed (e.g., query_cards, run_sql), you MUST display the results clearly (e.g., a list of cards with their details). Do NOT just say "I found them".
+2. If an update or creation was performed, confirm the specific details.
+3. Be concise but complete.`;
 
     const messages = [
       new SystemMessage(systemPrompt),
@@ -221,6 +249,7 @@ If a search was performed, use that info to confirm details.`;
    * Runs the LangGraph workflow.
    */
   static async chat(messages: any[]) {
+    console.error(`[AgentService] Starting chat session with model: ${CONFIG.MODEL_NAME}`);
     // Convert generic messages to LangChain messages
     const langchainMessages: BaseMessage[] = messages.map(m => {
       if (m.role === 'user') return new HumanMessage(m.content);

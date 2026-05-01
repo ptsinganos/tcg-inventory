@@ -49,7 +49,9 @@ export class ToolService {
         result = { id: newCardId, ...args };
         break;
       case 'update_card':
-        updateCard(args.id, { available: args.available });
+        console.log(args)
+        const { id, ...updates } = args;
+        updateCard(id, updates);
         result = { success: true };
         break;
       case 'delete_deck':

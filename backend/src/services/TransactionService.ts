@@ -17,7 +17,7 @@ export class TransactionService {
       params.push(type);
     }
 
-    query += ' ORDER BY timestamp DESC';
+    query += ' ORDER BY timestamp DESC, id DESC';
 
     if (limit !== undefined) {
       query += ' LIMIT ?';

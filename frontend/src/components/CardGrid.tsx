@@ -5,7 +5,10 @@ import './CardGrid.css';
 interface CardGridProps {
   cards: Card[];
   onAddToDeck?: (card: Card) => void;
+  onRemoveFromDeck?: (cardId: number) => void;
   onEdit?: (card: Card) => void;
+  deckCards?: (Card & { quantity: number })[];
+  totalDeckCount?: number;
   loading?: boolean;
 }
 
@@ -18,7 +21,15 @@ const CardSkeleton = () => (
   </div>
 );
 
-const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck, onEdit, loading }) => {
+const CardGrid: React.FC<CardGridProps> = ({ 
+  cards, 
+  onAddToDeck, 
+  onRemoveFromDeck,
+  onEdit, 
+  deckCards = [],
+  totalDeckCount = 0,
+  loading 
+}) => {
   if (loading && cards.length === 0) {
     return (
       <div className="card-grid">
@@ -27,40 +38,60 @@ const CardGrid: React.FC<CardGridProps> = ({ cards, onAddToDeck, onEdit, loading
     );
   }
 
+  const isDeckMode = !!onAddToDeck;
+
   return (
     <div className="card-grid">
-      {cards.map((card) => (
-        <div key={card.id} className="card-item">
-          <div className="card-header">
-            <span className={`card-type type-${card.type}`}>{card.type}</span>
-            <span className="card-reg">{card.regulation}</span>
+      {cards.map((card) => {
+        const cardInDeck = deckCards.find(c => c.id === card.id);
+        const qtyInDeck = cardInDeck?.quantity || 0;
+        const canAdd = totalDeckCount < 60 && 
+                       card.available > 0 && 
+                       qtyInDeck < (card.type === 'energy' ? 60 : 4);
+
+        return (
+          <div key={card.id} className="card-item">
+            <div className="card-header">
+              <span className={`card-type type-${card.type}`}>{card.type}</span>
+              <span className="card-reg">{card.regulation}</span>
+            </div>
+            <h4 className="card-name">{card.name}</h4>
+            <div className="card-stats">
+              <span>Inventory: {card.available}</span>
+              {isDeckMode && <span className="in-deck-stat">In Deck: {qtyInDeck}</span>}
+              {!isDeckMode && <span>In Decks: {card.inDeck}</span>}
+            </div>
+            <div className="card-actions">
+              {isDeckMode ? (
+                <div className="card-qty-controls">
+                  <button 
+                    className="qty-btn minus"
+                    onClick={() => onRemoveFromDeck?.(card.id!)}
+                    disabled={qtyInDeck === 0}
+                  >−</button>
+                  <span className="qty-val">{qtyInDeck}</span>
+                  <button 
+                    className="qty-btn plus"
+                    onClick={() => onAddToDeck(card)}
+                    disabled={!canAdd}
+                  >+</button>
+                </div>
+              ) : (
+                <>
+                  {onEdit && (
+                    <button 
+                      className="edit-button" 
+                      onClick={() => onEdit(card)}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
-          <h4 className="card-name">{card.name}</h4>
-          <div className="card-stats">
-            <span>Available: {card.available}</span>
-            <span>In Deck: {card.inDeck}</span>
-          </div>
-          <div className="card-actions">
-            {onAddToDeck && (
-              <button 
-                className="add-button" 
-                onClick={() => onAddToDeck(card)}
-                disabled={card.available <= 0}
-              >
-                Add to Deck
-              </button>
-            )}
-            {onEdit && (
-              <button 
-                className="edit-button" 
-                onClick={() => onEdit(card)}
-              >
-                Edit
-              </button>
-            )}
-          </div>
-        </div>
-      ))}
+        );
+      })}
       {loading && [...Array(4)].map((_, i) => <CardSkeleton key={`loading-${i}`} />)}
     </div>
   );

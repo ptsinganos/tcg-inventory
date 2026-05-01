@@ -17,7 +17,7 @@
 }
 
 .active-deck-pill {
-  background: #2196f3;
+  background: #2563eb;
   color: white;
   padding: 0.5rem 1rem;
   border-radius: 20px;
@@ -25,28 +25,31 @@
   font-size: 0.9rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
 }
 
-.close-pill-btn {
-  background: rgba(255, 255, 255, 0.2);
+.go-to-deck-btn, .close-pill-btn {
+  background: rgba(255, 255, 255, 0.15);
   border: none;
   color: white;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 1.2rem;
-  line-height: 1;
-  padding: 0;
-  margin: 0;
+  font-size: 1rem;
+  transition: all 0.2s;
 }
 
-.close-pill-btn:hover {
-  background: rgba(255, 255, 255, 0.4);
+.go-to-deck-btn:hover, .close-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.go-to-deck-btn {
+  font-size: 0.8rem;
 }
 
 .cards-layout {
@@ -76,30 +79,43 @@
 
 .deck-editor-view {
   display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 2rem;
-  padding: 1rem;
-  height: calc(100vh - 100px);
+  grid-template-columns: 1fr 350px;
+  height: calc(100vh - 80px);
 }
 
-.deck-add-more {
-  background: #f4f4f4;
+.deck-browser-cta {
+  background: #f8fafc;
   padding: 2rem;
-  border-radius: 12px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
+  border-left: 1px solid #e2e8f0;
 }
 
-.deck-add-more button {
-  padding: 1rem 2rem;
-  background: #333;
+.browse-btn {
+  background: #2563eb;
   color: white;
   border: none;
-  border-radius: 8px;
+  padding: 1rem 2rem;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
   cursor: pointer;
-  font-weight: bold;
-  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  transition: all 0.2s;
+  box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+}
+
+.browse-btn span {
+  font-size: 1.5rem;
+}
+
+.browse-btn:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
 }

@@ -61,12 +61,12 @@ function App() {
       await createDeck(name);
       setActiveView(VIEWS.DECKS);
       addToast(`Deck "${name}" created!`, 'success');
-    } catch (err) {
+    } catch {
       addToast('Failed to create deck', 'error');
     }
   };
 
-  const handleAddToDeck = async (card: Card) => {
+  const handleAddToDeck = async (card: Partial<Card>) => {
     if (!selectedDeckId) {
       addToast('Please select or create a deck first', 'info');
       setActiveView(VIEWS.DECKS);
@@ -78,9 +78,10 @@ function App() {
     }
     try {
       await addCardToDeck(card.id, 1);
-      addToast(`Added ${card.name} to deck`, 'success');
-    } catch (err: any) {
-      addToast(err.message, 'error');
+      addToast(`Added ${card.name || 'card'} to deck`, 'success');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to add card';
+      addToast(message, 'error');
     }
   };
 
@@ -88,7 +89,7 @@ function App() {
     try {
       await removeCardFromDeck(cardId, 1);
       addToast('Removed card from deck', 'info');
-    } catch (err) {
+    } catch {
       addToast('Failed to remove card from deck', 'error');
     }
   };
@@ -107,11 +108,18 @@ function App() {
     setActiveView(VIEWS.CARDS);
   };
 
-  const totalCardsInDeck = selectedDeck?.cards.reduce((sum: number, c: any) => sum + c.quantity, 0) ?? 0;
+  const totalCardsInDeck = selectedDeck?.cards.reduce((sum: number, c) => sum + c.quantity, 0) ?? 0;
+
+  const handleViewChange = (newView: View) => {
+    setActiveView(newView);
+    if (newView === VIEWS.DECKS) {
+      setSelectedDeckId(null);
+    }
+  };
 
   return (
     <Layout 
-      sidebar={<Sidebar activeView={activeView} onViewChange={setActiveView} />}
+      sidebar={<Sidebar activeView={activeView} onViewChange={handleViewChange} />}
       chatbox={<Chatbox onMutation={handleAiMutation} />}
     >
       <div className="toast-container">
@@ -126,6 +134,11 @@ function App() {
             {selectedDeck && (
               <div className="active-deck-pill">
                 <span>Editing: {selectedDeck.name} ({totalCardsInDeck}/60)</span>
+                <button 
+                  className="go-to-deck-btn" 
+                  onClick={() => setActiveView(VIEWS.DECKS)}
+                  title="Go to Editor"
+                >↗</button>
                 <button className="close-pill-btn" onClick={() => setSelectedDeckId(null)}>×</button>
               </div>
             )}
@@ -136,7 +149,10 @@ function App() {
               <CardGrid 
                 cards={cards} 
                 onAddToDeck={selectedDeckId ? handleAddToDeck : undefined} 
-                onEdit={handleEditCard}
+                onRemoveFromDeck={selectedDeckId ? handleRemoveFromDeck : undefined}
+                onEdit={selectedDeckId ? undefined : handleEditCard}
+                deckCards={selectedDeck?.cards}
+                totalDeckCount={totalCardsInDeck}
                 loading={loadingCards} 
               />
               {hasNextPage && (
@@ -160,12 +176,14 @@ function App() {
         <div className="deck-editor-view">
           <DeckEditor 
             deck={selectedDeck} 
+            onAddCard={(id) => handleAddToDeck({ id } as Partial<Card>)}
             onRemoveCard={handleRemoveFromDeck} 
-            onClose={() => setSelectedDeckId(null)} 
+            onBack={() => setSelectedDeckId(null)}
           />
-          <div className="deck-add-more">
-            <h3>Add more cards</h3>
-            <button onClick={() => setActiveView(VIEWS.CARDS)}>Open Card Browser</button>
+          <div className="deck-browser-cta">
+            <button className="browse-btn" onClick={() => setActiveView(VIEWS.CARDS)}>
+              <span>+</span> Browse Inventory to Add Cards
+            </button>
           </div>
         </div>
       )}

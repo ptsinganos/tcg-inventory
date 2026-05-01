@@ -29,6 +29,7 @@ const testSchema = `
   CREATE TABLE IF NOT EXISTS transaction_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     card_id INTEGER,
+    type TEXT DEFAULT 'inventory',
     change INTEGER,
     reason TEXT,
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -96,27 +97,33 @@ describe('DeckService', () => {
     }).toThrow('Not enough cards available in inventory');
   });
 
-  it('should enforce max 4 copies for non-energy cards', () => {
+  it('should enforce max 4 copies for all cards (including special energies)', () => {
     const deckId = DeckService.createDeck('My Deck');
+    
+    // Test for item card
     DeckService.addCardToDeck(deckId as number, 1, 3);
     expect(() => {
       DeckService.addCardToDeck(deckId as number, 1, 2);
     }).toThrow('Cannot have more than 4 copies of "Pikachu"');
-  });
 
-  it('should allow more than 4 copies of energy cards', () => {
-    const deckId = DeckService.createDeck('My Deck');
+    // Test for energy card (special energy)
+    DeckService.addCardToDeck(deckId as number, 3, 3);
     expect(() => {
-      DeckService.addCardToDeck(deckId as number, 3, 10);
-    }).not.toThrow();
-    const deck = DeckService.getDeckById(deckId as number);
-    expect((deck?.cards as any[])[0].quantity).toBe(10);
+      DeckService.addCardToDeck(deckId as number, 3, 2);
+    }).toThrow('Cannot have more than 4 copies of "Fire Energy"');
   });
 
   it('should enforce max 60 cards total', () => {
     const deckId = DeckService.createDeck('My Deck');
-    // Add 60 energies
-    DeckService.addCardToDeck(deckId as number, 3, 60);
+    
+    // Add 15 different cards (4 copies each) to reach 60
+    for (let i = 1; i <= 15; i++) {
+      const id = i + 10; // Use IDs that won't clash
+      db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
+        .run(id, `Card ${i}`, 'item', 4, 0);
+      DeckService.addCardToDeck(deckId as number, id, 4);
+    }
+
     // Try adding one more
     expect(() => {
       DeckService.addCardToDeck(deckId as number, 1, 1);
