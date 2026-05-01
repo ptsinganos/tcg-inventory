@@ -62,7 +62,7 @@
 - **Regulation Field Validation:**
     - Support for flexible regulation marks (D-Z, empty) in card forms.
 
-## Phase 9: Bulk Inventory Management
+## Phase 9: Bulk Inventory Management [COMPLETE]
 - **CSV Bulk Import/Replace:**
     - Functionality to replace or update the entire inventory database from CSV files.
 - **Dependency-aware Import Logic:**

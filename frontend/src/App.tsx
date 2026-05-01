@@ -7,6 +7,7 @@ import DeckList from './components/DeckList';
 import DeckEditor from './components/DeckEditor';
 import CardForm from './components/CardForm';
 import TransactionList from './components/TransactionList';
+import Maintenance from './components/Maintenance';
 import Chatbox from './components/Chatbox';
 import Toast, { type ToastProps } from './components/Toast';
 import { useCards } from './hooks/useCards';
@@ -201,6 +202,9 @@ function App() {
       )}
       {activeView === VIEWS.TRANSACTIONS && (
         <TransactionList />
+      )}
+      {activeView === VIEWS.MAINTENANCE && (
+        <Maintenance />
       )}
     </Layout>
   );

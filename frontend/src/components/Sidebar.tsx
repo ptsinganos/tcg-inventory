@@ -35,6 +35,14 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange }) => {
             Transaction History
           </button>
         </li>
+        <li>
+          <button 
+            className={activeView === VIEWS.MAINTENANCE ? 'active' : ''} 
+            onClick={() => onViewChange(VIEWS.MAINTENANCE)}
+          >
+            Maintenance
+          </button>
+        </li>
         <li style={{ marginTop: 'auto', borderTop: '1px solid #ddd', paddingTop: '1rem' }}>
           <button 
             className={activeView === VIEWS.ADD_CARD ? 'active' : ''} 

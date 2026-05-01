@@ -98,3 +98,20 @@ export const removeCardFromDeckApi = async (deckId: number, cardId: number, quan
   if (!res.ok) throw new Error('Failed to remove card from deck');
   return res.json();
 };
+
+export const importInventoryApi = async (mode: 'replace' | 'reset') => {
+  const res = await fetch('/api/inventory/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to import inventory');
+  }
+  return res.json();
+};
+
+export const exportInventoryApi = () => {
+  window.location.href = '/api/inventory/export';
+};
