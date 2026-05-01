@@ -1,25 +1,25 @@
 Name,Regulation,Available,In deck
-Guzma,-,0,1
-Ball Guy,D,0,1
+Guzma,-,1,0
+Ball Guy,D,1,0
 Bug Catcher,E,4,0
 Gloria,E,4,0
-Klara,E,5,1
+Klara,E,6,0
 Melony,E,3,0
 Peonia,E,2,0
-Raihan,E,1,1
+Raihan,E,2,0
 Shauna,E,4,0
 Arezu,F,2,0
 Barry,F,7,0
 Candela,F,1,0
-Cheren's care,F,4,0
-Colress's experiment ,F,4,0
+Cheren's Care,F,4,0
+Colress's Experiment ,F,4,0
 Cyllene,F,1,0
-Cynthia's ambition,F,4,0
+Cynthia's Ambition,F,4,0
 Digging Duo,F,1,0
-Gardenia's vigor,F,7,0
+Gardenia's Vigor,F,7,0
 Irida,F,7,0
 Miss Fortune Sisters,F,2,0
-Roseanne's backup,F,7,0
+Roseanne's Backup,F,7,0
 Roxanne,F,8,0
 Serena,F,1,0
 Team Yell's Cheer,F,2,0
@@ -33,48 +33,48 @@ Clavell,G,6,0
 Dendra,G,5,0
 Erika's Invitation,G,1,0
 Falkner,G,1,0
-Geeta,G,-,
+Geeta,G,0,0
 Giacomo,G,1,0
-Giovanni's charisma,G,2,0
+Giovanni's Charisma,G,2,0
 Grusha,G,2,0
-Iono,G,10,1
+Iono,G,11,0
 Jacq,G,9,0
-Larry,G,-,
+Larry,G,0,0
 Mela,G,3,0
 Miriam ,G,8,0
-Nemona,G,-,
-Norman,G,-,
-Parasol lady,G,-,
+Nemona,G,0,0
+Norman,G,0,0
+Parasol Lady,G,0,0
 Penny,G,3,0
 Poppy,G,1,0
-Professor Sada's vitality,G,6,0
-Professor Turo's scenario,G,7,0
-Professor's research ,G,17,1
-Rika,G,-,
-Roark,G,-,
-Ryme,G,-,
-Saguaro,G,-,
-Shauntal,G,-,
+Professor Sada's Vitality,G,6,0
+Professor Turo's Scenario,G,7,0
+Professor's Research ,G,18,0
+Rika,G,0,0
+Roark,G,0,0
+Ryme,G,0,0
+Saguaro,G,0,0
+Shauntal,G,0,0
 Team Star Grunt,G,1,0
 Tulip,G,1,0
 Youngster,G,4,0
 Bianca's Devotion,H,5,0
-Black Belt's Training,H,6,1
-Briar,H,2,1
+Black Belt's Training,H,7,0
+Briar,H,3,0
 Carmine,H,5,0
 Cassiopeia,H,3,0
-Ciphernaniac's Codebreaking,H,13,1
+Ciphernaniac's Codebreaking,H,14,0
 Clemont's Quick Wit,H,1,0
-Colress's Tenacity,H,12,2
-Crispin,H,5,8
-Cyrano,H,4,2
+Colress's Tenacity,H,14,0
+Crispin,H,13,0
+Cyrano,H,6,0
 Drayton,H,6,0
-Explorer's Guidance,H,4,1
+Explorer's Guidance,H,5,0
 Hassel,H,3,0
-Janine's Secret Art,H,3,2
-Kieran,H,3,1
+Janine's Secret Art,H,5,0
+Kieran,H,4,0
 Lacey,H,4,0
-Lana's Aid,H,3,3
+Lana's Aid,H,3,0
 Lisia's Appeal,H,2,0
 Lucian,H,1,0
 Morty's Conviction,H,10,0
@@ -82,13 +82,13 @@ Perrin,H,3,0
 Salvatore,H,5,0
 Surfer,H,6,0
 Xerosic's Machinations,H,4,0
-Eri,H,0,1
+Eri,H,1,0
 Acerola's Mischief,I,3,0
 Anthea & Concordia,I,1,0
-Boss's orders,I,3,13
-Brock's Scouting,I,10,1
+Boss's Orders,I,16,0
+Brock's Scouting,I,11,0
 Canari,I,6,0
-Cheren,I,0,
+Cheren,I,0,0
 Dawn,I,5,0
 Ethan's Adventure,I,4,0
 Fennel,I,3,0
@@ -96,16 +96,16 @@ Firebreather,I,1,0
 Grimsley's Move,I,4,0
 Hilda,I,6,0
 Iris's Fighting Spirit,I,6,0
-Lillie's Determination,I,5,11
+Lillie's Determination,I,16,0
 Lt. Surge's Bargain,I,1,0
 N's Plan,I,4,0
 Pokemon Center Lady,I,1,0
 Ruffian,I,3,0
-Team Rocket's Archer,I,3,4
-Team Rocket's Ariana,I,1,4
-Team Rocket's Giovanni,I,2,4
-Team Rocket's Petrel,I,1,4
-Team Rocket's Proton,I,2,4
+Team Rocket's Archer,I,7,0
+Team Rocket's Ariana,I,5,0
+Team Rocket's Giovanni,I,6,0
+Team Rocket's Petrel,I,5,0
+Team Rocket's Proton,I,6,0
 Wally's Compassion,I,5,0
 Judge,J,7,0
 Naveen,J,3,0

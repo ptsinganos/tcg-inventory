@@ -5,41 +5,41 @@ Panic Mask,F,3,0
 Pot Helmet,F,1,0
 Sky Seal Stone,F,1,0
 Supereffective Glasses,F,1,0
-Ancient booster capsule,G,4,0
+Ancient Booster Capsule,G,4,0
 Big Air Balloon,G,2,0
 Bravery Charm,G,3,0
-Choice belt,G,1,0
-Cursed duster,G,-,
-Defiance band,G,4,0
-Defiance vest,G,-,
+Choice Belt,G,1,0
+Cursed Duster,G,0,0
+Defiance Band,G,4,0
+Defiance Vest,G,0,0
 Exp. Share,G,2,0
-Future booster energy capsule,G,7,0
-Luxurious cape,G,3,0
-Patrol Cap,G,-,
+Future Booster Capsule,G,7,0
+Luxurious Cape,G,3,0
+Patrol Cap,G,0,0
 Rigid Band,G,2,0
 Rocky Helmet,G,1,0
 TM Blindside,G,1,0
 TM Crisis Punch,G,6,0
 TM Devolution,G,2,0
 TM Evolution,G,3,0
-TM Turbo energize,G,4,0
+TM Turbo Energize,G,4,0
 Vengeful Punch,G,2,0
-Vitality band,G,3,0
-Binding Mochi,H,3,2
+Vitality Band,G,3,0
+Binding Mochi,H,5,0
 Colbur Berry,H,2,0
 Counter Gain,H,5,0
 Gravity Gemstone,H,2,0
-Handheld fan,H,4,0
+Handheld Fan,H,4,0
 Heavy Baton,H,2,0
 Lucky Helmet,H,2,0
 Passho Berry,H,1,0
-Powerglass,H,10,1
-Rescue Board,H,8,1
+Powerglass,H,11,0
+Rescue Board,H,9,0
 TM Fluorite,H,3,0
-Air Balloon,I,4,4
+Air Balloon,I,8,0
 Brave Bangle,I,2,0
 Hop's Choice Band,I,6,0
-Lillie's Pearl,I,4,1
+Lillie's Pearl,I,5,0
 Punk Helmet,I,3,0
 Sacred Charm,I,1,0
 Light Ball,I,1,0

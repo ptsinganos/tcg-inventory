@@ -131,9 +131,24 @@ export const tools = [
         type: 'object',
         properties: {
           id: { type: 'number', description: 'The ID of the card' },
-          available: { type: 'number', description: 'New quantity available' },
+          available: { type: 'number', description: 'New total quantity available' },
+          change: { type: 'number', description: 'Relative change in quantity (e.g., 1 to increase, -1 to decrease). Use either available OR change.' },
         },
-        required: ['id', 'available'],
+        required: ['id'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'delete_deck',
+      description: 'Delete a deck and return all its cards to the inventory.',
+      parameters: {
+        type: 'object',
+        properties: {
+          id: { type: 'number', description: 'The ID of the deck to delete' },
+        },
+        required: ['id'],
       },
     },
   },

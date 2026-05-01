@@ -1,7 +1,3 @@
-import dotenv from 'dotenv';
-// Load .env
-dotenv.config();
-
 import app from './app.js';
 import db, { initDb } from './db/database.js';
 import { importCards } from './scripts/importCsv.js';

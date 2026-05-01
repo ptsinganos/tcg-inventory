@@ -24,26 +24,34 @@ graph TD
 ### Backend (Node.js + Express + TypeScript)
 - **Express App**: Structured with dedicated route handlers and validation middleware.
 - **Services**:
-  - `AiService`: Manages chat iterations with the LLM, including tool call handling.
+  - `AiService`: Entry point for chat requests, ensures system prompt consistency.
+  - `AgentService`: Implements a **LangGraph** workflow (Planner-Executor-Responder) for agentic reasoning.
   - `DeckService`: Encapsulates business logic for deck management and inventory tracking.
   - `ToolService`: Maps AI tool calls to specific backend actions.
-- **Utils**: `AiParser` handles the complex task of extracting tool calls from LLM responses (supporting XML and raw JSON).
+- **Utils**: `AiParser` handles the extraction of tool calls from LLM responses, providing a standardized output that matches LangChain's expectations.
 - **Database**: SQLite (via `better-sqlite3`) provides a lightweight, persistent relational store.
 
 ### AI Integration
-- The system uses a **Tool-Use (Function Calling)** pattern.
-- The LLM is prompted with a system message defining the database schema and available tools.
-- A custom XML-based tool call format (`<function-call>...`</function-call>`) is used to ensure reliable parsing even with smaller or less instruction-tuned models.
+- The system uses a **Planning Agent** pattern implemented via LangGraph.
+- **Workflow nodes**:
+    - **Planner**: Decides if tools are needed or if a response can be generated. Enforces loop detection.
+    - **Executor**: Runs multiple tool calls in parallel or sequence.
+    - **Responder**: Synthesizes the final natural language answer.
+- **Tool call format**: Supports both XML (`<function-call>`) and raw JSON, standardized into a flat `{ name, args }` structure for consistency with the LangChain ecosystem.
 
 ## Data Flow: AI Chat
 1. User sends a message via the Chatbox.
-2. Backend `AiService` receives the message and attaches the system prompt.
-3. LLM responds with either natural language or one or more `<function-call>` blocks.
-4. `AiParser` extracts these calls.
-5. `ToolService` executes the corresponding logic (e.g., `query_cards` or `add_to_deck`).
-6. The results are fed back to the LLM.
-7. Steps 3-6 repeat until the LLM provides a final natural language response.
-8. The Frontend detects if a "mutation" (data change) occurred and calls `queryClient.invalidateQueries()` to trigger reactive updates across all subscribed components.
+2. `AiService` prepares the message history and delegates to `AgentService`.
+3. The **Planner** node invokes the LLM. If the LLM requests actions, `AiParser` converts the response into a structured list of tool calls.
+4. The **Executor** node runs the tools via `ToolService`.
+5. The **Planner** node is invoked again with the tool results to decide if further steps are necessary.
+6. Once the task is complete, the **Responder** node generates the final message.
+7. The Frontend detects if a "mutation" occurred and calls `queryClient.invalidateQueries()` to trigger reactive updates.
+
+## Testing Strategy
+- **Unit Tests**: Logic validation for `AiParser`, `DeckService`, and individual tool implementations.
+- **Agent Integration Tests**: `AiAssistant.test.ts` uses an in-memory database and mocked LLM responses to verify the entire Planner-Executor loop for all CRUD operations.
+- **LLM Integration Tests**: `AiService.int.test.ts` verifies connectivity and basic reasoning with the live Qwen 2.5 model.
 
 ## Data Flow: Inventory Management
 - Inventory is initialized from CSV files in the `data/` directory during first boot.

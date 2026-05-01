@@ -34,6 +34,7 @@ export const schema = `
   CREATE TABLE IF NOT EXISTS transaction_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     card_id INTEGER,
+    type TEXT DEFAULT 'inventory', -- 'inventory' or 'deck'
     change INTEGER, -- positive for addition, negative for removal
     reason TEXT,
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -43,6 +44,12 @@ export const schema = `
 
 export const initDb = (dbInstance = db) => {
   dbInstance.exec(schema);
+  // Migration: add type column if it doesn't exist
+  try {
+    dbInstance.prepare("ALTER TABLE transaction_logs ADD COLUMN type TEXT DEFAULT 'inventory'").run();
+  } catch (e) {
+    // Column already exists
+  }
 };
 
 export const getCards = (filters: { type?: string, regulation?: string, name?: string, limit?: number, offset?: number }, dbInstance = db) => {
@@ -73,22 +80,28 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
   return dbInstance.prepare(query).all(...params);
 };
 
-export const createCard = (card: { name: string, type: string, regulation: string, available: number }, dbInstance = db) => {
+export const createCard = (card: { name: string, type: string, regulation?: string, available: number }, dbInstance = db) => {
   const stmt = dbInstance.prepare(`
     INSERT INTO cards (name, type, regulation, available, inDeck)
     VALUES (?, ?, ?, ?, 0)
   `);
-  const result = stmt.run(card.name, card.type, card.regulation, card.available);
+  const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
   const cardId = result.lastInsertRowid as number;
   
-  TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, dbInstance);
+  TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, 'inventory', dbInstance);
   
   return cardId;
 };
 
-export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, available: number }>, dbInstance = db) => {
+export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, available: number, change: number }>, dbInstance = db) => {
   const current = dbInstance.prepare('SELECT * FROM cards WHERE id = ?').get(id) as any;
-  if (!current) throw new Error('Card not found');
+  if (!current) throw new Error(`Card with ID ${id} not found`);
+
+  // Handle relative change if provided
+  if (updates.change !== undefined) {
+    updates.available = current.available + updates.change;
+    delete updates.change;
+  }
 
   const keys = Object.keys(updates);
   if (keys.length === 0) return;
@@ -102,7 +115,7 @@ export const updateCard = (id: number, updates: Partial<{ name: string, type: st
   if (updates.available !== undefined) {
     const diff = updates.available - current.available;
     if (diff !== 0) {
-      TransactionService.logTransaction(id, diff, `Manual update of quantity for ${current.name}`, dbInstance);
+      TransactionService.logTransaction(id, diff, `Update for ${current.name} (ID: ${id})`, 'inventory', dbInstance);
     }
   }
 };

@@ -27,8 +27,8 @@ describe('AiParser', () => {
       const input = '<function-call>{"name": "tool1", "arguments": {"x": 1}}</function-call><function-call>{"name": "tool2"}</function-call>';
       const result = AiParser.parseXmlToolCalls(input);
       expect(result).toHaveLength(2);
-      expect(result[0].function.name).toBe('tool1');
-      expect(result[1].function.name).toBe('tool2');
+      expect(result[0].name).toBe('tool1');
+      expect(result[1].name).toBe('tool2');
     });
   });
 
@@ -37,7 +37,7 @@ describe('AiParser', () => {
       const input = 'Here is a tool call: {"name": "tool1", "arguments": {}}';
       const result = AiParser.parseRawJsonToolCalls(input);
       expect(result).toHaveLength(1);
-      expect(result[0].function.name).toBe('tool1');
+      expect(result[0].name).toBe('tool1');
     });
   });
 });

@@ -46,12 +46,10 @@ export class DeckService {
       throw new Error('Deck cannot exceed 60 cards');
     }
 
-    // Check "Max 4" rule (excluding basic energies)
-    if (card.type !== 'energy') {
-      const existingInDeck = deck.cards.find((c: any) => c.id === cardId)?.quantity || 0;
-      if (existingInDeck + quantity > 4) {
-        throw new Error(`Cannot have more than 4 copies of "${card.name}"`);
-      }
+    // Check "Max 4" rule
+    const existingInDeck = deck.cards.find((c: any) => c.id === cardId)?.quantity || 0;
+    if (existingInDeck + quantity > 4) {
+      throw new Error(`Cannot have more than 4 copies of "${card.name}"`);
     }
 
     const transaction = db.transaction(() => {
@@ -64,7 +62,7 @@ export class DeckService {
       db.prepare('UPDATE cards SET available = available - ?, inDeck = inDeck + ? WHERE id = ?')
         .run(quantity, quantity, cardId);
 
-      TransactionService.logTransaction(cardId, -quantity, `Added ${quantity} to deck "${deck.name}" (ID: ${deckId})`);
+      TransactionService.logTransaction(cardId, -quantity, `Added ${quantity} to deck "${deck.name}" (ID: ${deckId})`, 'deck');
     });
 
     transaction();
@@ -92,7 +90,7 @@ export class DeckService {
         .run(quantity, quantity, cardId);
 
       // Log transaction
-      TransactionService.logTransaction(cardId, quantity, `Removed ${quantity} from deck "${deck.name}" (ID: ${deckId})`);
+      TransactionService.logTransaction(cardId, quantity, `Removed ${quantity} from deck "${deck.name}" (ID: ${deckId})`, 'deck');
     });
 
     transaction();
