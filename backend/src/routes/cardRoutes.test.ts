@@ -25,45 +25,45 @@ app.use('/api/cards', cardRoutes);
 
 describe('Card Routes - Regulation Validation', () => {
   it('should allow regulation G', async () => {
-    const res = await request(app)
-      .post('/api/cards')
+    const res = await (request(app)
+      .post('/api/cards') as any)
       .send({ name: 'Test Card', type: 'item', regulation: 'G', available: 1 });
     expect(res.status).toBe(201);
   });
 
   it('should allow regulation Z', async () => {
-    const res = await request(app)
-      .post('/api/cards')
+    const res = await (request(app)
+      .post('/api/cards') as any)
       .send({ name: 'Future Card', type: 'item', regulation: 'Z', available: 1 });
     expect(res.status).toBe(201);
   });
 
   it('should allow hyphen regulation', async () => {
-    const res = await request(app)
-      .post('/api/cards')
+    const res = await (request(app)
+      .post('/api/cards') as any)
       .send({ name: 'Old Card', type: 'item', regulation: '-', available: 1 });
     expect(res.status).toBe(201);
   });
 
   it('should allow empty regulation (defaults to -)', async () => {
-    const res = await request(app)
-      .post('/api/cards')
+    const res = await (request(app)
+      .post('/api/cards') as any)
       .send({ name: 'Empty Reg', type: 'item', regulation: '', available: 1 });
     expect(res.status).toBe(201);
     expect(res.body.regulation).toBe(''); // Input was empty
   });
 
   it('should reject invalid regulation marks', async () => {
-    const res = await request(app)
-      .post('/api/cards')
+    const res = await (request(app)
+      .post('/api/cards') as any)
       .send({ name: 'Bad Card', type: 'item', regulation: '1', available: 1 });
     expect(res.status).toBe(400);
     expect(res.body.error).toContain('Invalid regulation mark');
   });
 
   it('should reject multi-character regulation marks', async () => {
-    const res = await request(app)
-      .post('/api/cards')
+    const res = await (request(app)
+      .post('/api/cards') as any)
       .send({ name: 'Bad Card', type: 'item', regulation: 'ABC', available: 1 });
     expect(res.status).toBe(400);
   });

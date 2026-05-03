@@ -111,7 +111,8 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
     const result = await AgentService.chat([{ role: 'user', content: 'Search for Professor Turo cards.' }]);
     
     expect(result.content).toBeDefined();
-    expect(result.content.toLowerCase()).toContain('turo');
+    const content = typeof result.content === 'string' ? result.content.toLowerCase() : '';
+    expect(content).toContain('turo');
   }, 30000);
 
   it('should create a new card via live LLM', async () => {
@@ -149,7 +150,7 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
   it('should handle complex natural language queries', async () => {
     const result = await AgentService.chat([{ role: 'user', content: 'How many decks do I have and what are their names?' }]);
     
-    const content = result.content.toLowerCase();
+    const content = typeof result.content === 'string' ? result.content.toLowerCase() : '';
     expect(content).toContain('future box');
     const hasOne = content.includes('1') || content.includes('one');
     expect(hasOne).toBe(true);

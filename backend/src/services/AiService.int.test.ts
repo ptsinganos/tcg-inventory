@@ -25,7 +25,7 @@ describe('AiService Integration (OpenAI-compatible)', () => {
       expect(response).toBeDefined();
       expect(response.content).toBeDefined();
       // Allow for various polite responses
-      const content = response.content?.toLowerCase() || '';
+      const content = typeof response.content === 'string' ? response.content.toLowerCase() : '';
       const matched = content.includes('help') || content.includes('do') || content.includes('assist') || content.includes('inventory');
       expect(matched).toBe(true);
     } catch (error: any) {
@@ -45,7 +45,8 @@ describe('AiService Integration (OpenAI-compatible)', () => {
       expect(response).toBeDefined();
       expect(response.content).toBeDefined();
       // With LangGraph, the final response should contain information about the search
-      expect(response.content?.toLowerCase()).toContain('pikachu');
+      const content = typeof response.content === 'string' ? response.content.toLowerCase() : '';
+      expect(content).toContain('pikachu');
     } catch (error: any) {
       console.error('LLM Tool Call Error:', error.message);
       throw error;

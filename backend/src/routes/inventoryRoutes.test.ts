@@ -38,7 +38,7 @@ describe('Inventory Routes - Bulk Operations', () => {
     // Setup data
     db.prepare("INSERT INTO cards (name, type, regulation, available) VALUES (?, ?, ?, ?)").run('Test Card', 'item', 'G', 10);
     
-    const res = await request(app).get('/api/inventory/export');
+    const res = await request(app).get('/api/inventory/export') as any;
     
     expect(res.status).toBe(200);
     expect(res.header['content-type']).toContain('text/csv');
@@ -57,8 +57,8 @@ describe('Inventory Routes - Bulk Operations', () => {
     vi.mocked(fs.readFileSync).mockReturnValue(`Name,Regulation,Available,In deck
 New Card,H,5,0`);
 
-    const res = await request(app)
-      .post('/api/inventory/import')
+    const res = await (request(app)
+      .post('/api/inventory/import') as any)
       .send({ mode: 'reset' });
 
     expect(res.status).toBe(200);
@@ -68,7 +68,7 @@ New Card,H,5,0`);
     const decks = db.prepare('SELECT * FROM decks').all();
     expect(decks).toHaveLength(0); // Decks should be cleared
 
-    const cards = db.prepare('SELECT * FROM cards').all();
+    const cards = db.prepare('SELECT * FROM cards').all() as any[];
     expect(cards).toHaveLength(5); // CSV_FILES count is 5, each getting New Card
     expect(cards[0].name).toBe('New Card');
   });
@@ -76,15 +76,15 @@ New Card,H,5,0`);
   it('POST /api/inventory/import (replace) - should replace inventory but keep decks', async () => {
     // Existing deck
     db.prepare("INSERT INTO decks (name) VALUES (?)").run('Persistent Deck');
-    const deckId = db.prepare('SELECT id FROM decks').get().id;
+    const deckId = (db.prepare('SELECT id FROM decks').get() as any).id;
     
     // Mock CSV content
     vi.mocked(fs.existsSync).mockReturnValue(true);
     vi.mocked(fs.readFileSync).mockReturnValue(`Name,Regulation,Available,In deck
 Card A,G,10,0`);
 
-    const res = await request(app)
-      .post('/api/inventory/import')
+    const res = await (request(app)
+      .post('/api/inventory/import') as any)
       .send({ mode: 'replace' });
 
     expect(res.status).toBe(200);
@@ -92,7 +92,7 @@ Card A,G,10,0`);
     expect(res.body.importedCount).toBeGreaterThan(0);
 
     // Verify deck is still there
-    const decks = db.prepare('SELECT * FROM decks').all();
+    const decks = db.prepare('SELECT * FROM decks').all() as any[];
     expect(decks).toHaveLength(1);
     expect(decks[0].name).toBe('Persistent Deck');
   });
@@ -107,15 +107,15 @@ Card A,G,10,0`);
         throw new Error('Disk failure');
     });
 
-    const res = await request(app)
-      .post('/api/inventory/import')
+    const res = await (request(app)
+      .post('/api/inventory/import') as any)
       .send({ mode: 'reset' });
 
     expect(res.status).toBe(500);
     expect(res.body.error).toBe('Disk failure');
 
     // Verify "Before" card is still there because of transaction rollback
-    const cards = db.prepare('SELECT * FROM cards').all();
+    const cards = db.prepare('SELECT * FROM cards').all() as any[];
     expect(cards).toHaveLength(1);
     expect(cards[0].name).toBe('Before');
   });

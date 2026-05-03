@@ -37,8 +37,8 @@ const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, on
   }, [initialData]);
 
   const mutation = useMutation({
-    mutationFn: initialData 
-      ? () => updateCardApi({ id: initialData.id, ...formData })
+    mutationFn: (initialData && initialData.id !== undefined)
+      ? () => updateCardApi({ id: initialData.id!, ...formData })
       : () => createCardApi(formData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cards'] });

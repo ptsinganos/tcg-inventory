@@ -13,7 +13,7 @@ describe('CardGrid Component', () => {
     render(<CardGrid cards={mockCards} />);
     expect(screen.getByText('Pikachu')).toBeDefined();
     expect(screen.getByText('Charizard')).toBeDefined();
-    expect(screen.getByText('Available: 5')).toBeDefined();
+    expect(screen.getByText(/Inventory:\s*5/)).toBeDefined();
   });
 
   it('renders skeletons when loading', () => {
