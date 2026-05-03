@@ -7,8 +7,8 @@ import { AiParser } from "../utils/AiParser.js";
 import { CONFIG } from "../config.js";
 
 // Ensure LangChain can find the API key if it's set in our custom env var
-if (!process.env.OPENAI_API_KEY && CONFIG.VLLM_API_KEY) {
-  process.env.OPENAI_API_KEY = CONFIG.VLLM_API_KEY;
+if (!process.env.OPENAI_API_KEY && CONFIG.LLM_API_KEY) {
+  process.env.OPENAI_API_KEY = CONFIG.LLM_API_KEY;
 }
 
 /**
@@ -52,8 +52,8 @@ export class AgentService {
       model: CONFIG.MODEL_NAME,
       temperature: 0,
       configuration: {
-        baseURL: CONFIG.VLLM_API_URL,
-        apiKey: CONFIG.VLLM_API_KEY,
+        baseURL: CONFIG.LLM_API_URL,
+        apiKey: CONFIG.LLM_API_KEY,
       },
     });
   }

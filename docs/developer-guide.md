@@ -53,13 +53,45 @@ npm test
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `PORT` | Backend server port | `3001` |
-| `VLLM_API_URL` | URL for the OpenAI-compatible LLM API | `http://localhost:8000/v1` |
-| `VLLM_API_KEY` | API Key for the LLM API | `no-key` |
+| `LLM_API_URL` | URL for the OpenAI-compatible LLM API | `http://localhost:8000/v1` |
+| `LLM_API_KEY` | API Key for the LLM API | `no-key` |
 | `MODEL_NAME` | Name of the model to use for AI chat | `qwen2.5-7b-instruct` |
+
+### LLM Provider Examples
+
+The assistant works with any OpenAI-compatible API. Here are common configurations:
+
+**OpenAI (ChatGPT)**
+```env
+LLM_API_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-your-openai-key
+MODEL_NAME=gpt-4o
+```
+
+**Gemini (via Google AI)**
+```env
+LLM_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_API_KEY=your-gemini-api-key
+MODEL_NAME=gemini-1.5-flash
+```
+
+**Ollama (Local)**
+```env
+LLM_API_URL=http://localhost:11434/v1
+LLM_API_KEY=ollama
+MODEL_NAME=qwen2.5-coder:7b
+```
+
+**vLLM (Local/Self-hosted)**
+```env
+LLM_API_URL=http://localhost:8000/v1
+LLM_API_KEY=no-key
+MODEL_NAME=Qwen/Qwen2.5-Coder-7B-Instruct
+```
 
 ## Troubleshooting LLM Issues
 If the AI is failing to call tools:
 1. Check the backend logs for `[AiService] Iteration...` messages.
 2. Verify the `AiParser` logs. It will show what it received from the LLM and what it failed to parse.
-3. Use the `VLLM_API_URL` and `MODEL_NAME` environment variables to test with different models if necessary.
+3. Use the `LLM_API_URL` and `MODEL_NAME` environment variables to test with different models if necessary.
 4. Ensure the system prompt clearly defines the XML format requirements.

@@ -10,8 +10,8 @@ services:
     environment:
       - PORT=3001
       - NODE_ENV=production
-      - VLLM_API_URL=${VLLM_API_URL:-http://host.docker.internal:8000/v1}
-      - VLLM_API_KEY=${VLLM_API_KEY:-no-key}
+      - LLM_API_URL=${LLM_API_URL:-http://host.docker.internal:8000/v1}
+      - LLM_API_KEY=${LLM_API_KEY:-no-key}
       - MODEL_NAME=${MODEL_NAME:-Qwen/Qwen2.5-Coder-7B-Instruct-GPTQ-Int4}
     volumes:
       - ./backend/inventory.db:/app/backend/inventory.db

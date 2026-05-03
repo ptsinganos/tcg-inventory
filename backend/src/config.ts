@@ -25,8 +25,8 @@ export const CONFIG = {
   DATABASE_PATH: path.resolve(rootPath, rootPath.endsWith('backend') ? '' : 'backend', 'inventory.db'),
   DATA_DIR: path.resolve(rootPath, rootPath.endsWith('backend') ? '..' : '', 'data'),
   MODEL_NAME: process.env.MODEL_NAME || 'qwen2.5-7b-instruct',
-  VLLM_API_URL: process.env.VLLM_API_URL || 'http://localhost:8000/v1',
-  VLLM_API_KEY: process.env.VLLM_API_KEY || 'no-key',
+  LLM_API_URL: process.env.LLM_API_URL || 'http://localhost:8000/v1',
+  LLM_API_KEY: process.env.LLM_API_KEY || 'no-key',
 };
 
 export const CSV_FILES = [

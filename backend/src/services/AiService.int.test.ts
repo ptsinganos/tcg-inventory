@@ -3,16 +3,16 @@ import { AiService } from './AiService.js';
 import { CONFIG } from '../config.js';
 
 /**
- * Integration test for Qwen 2.5 LLM.
- * Requires vLLM server running at http://localhost:8000
+ * Integration test for OpenAI-compatible LLM.
+ * Requires LLM server running at http://localhost:8000
  */
-describe('AiService Integration (Qwen 2.5)', () => {
+describe('AiService Integration (OpenAI-compatible)', () => {
   // Override CONFIG for the test to ensure it uses local host instead of docker host
-  CONFIG.VLLM_API_URL = 'http://localhost:8000/v1';
-  CONFIG.VLLM_API_KEY = 'no-key';
+  CONFIG.LLM_API_URL = 'http://localhost:8000/v1';
+  CONFIG.LLM_API_KEY = 'no-key';
   CONFIG.MODEL_NAME = 'Qwen/Qwen2.5-Coder-7B-Instruct-GPTQ-Int4';
 
-  console.log(`[AiService.int.test] Overriding CONFIG with URL: ${CONFIG.VLLM_API_URL}`);
+  console.log(`[AiService.int.test] Overriding CONFIG with URL: ${CONFIG.LLM_API_URL}`);
 
   it('should receive a response from the LLM', async () => {
     const messages = [

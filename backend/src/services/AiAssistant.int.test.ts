@@ -5,14 +5,14 @@ import { CONFIG } from '../config.js';
 
 /**
  * Integration test for AI Assistant using REAL LLM and MOCKED DB.
- * Requires vLLM server running at http://localhost:8000
+ * Requires OpenAI-compatible LLM server running at http://localhost:8000
  */
 describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
   let db: any;
 
   // Ensure config points to the live model
-  CONFIG.VLLM_API_URL = 'http://localhost:8000/v1';
-  CONFIG.VLLM_API_KEY = 'no-key';
+  CONFIG.LLM_API_URL = 'http://localhost:8000/v1';
+  CONFIG.LLM_API_KEY = 'no-key';
   CONFIG.MODEL_NAME = 'Qwen/Qwen2.5-Coder-7B-Instruct-GPTQ-Int4';
 
   // Mock the database module to use an in-memory instance
