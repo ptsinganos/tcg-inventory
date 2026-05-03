@@ -1,6 +1,10 @@
 # Changelog
 
+## 2026-05-03
+- refactor: rename VLLM configuration to LLM for provider-agnostic support
+
 ## 2026-05-01
+- docs: update changelog for Phase 9
 - feat: implement Phase 9 bulk inventory management and maintenance UI
 - Merge branch 'master' into feat/bulk-management
 - docs: update changelog
