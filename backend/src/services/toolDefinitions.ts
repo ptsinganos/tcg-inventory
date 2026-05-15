@@ -54,6 +54,22 @@ export const tools = [
   {
     type: 'function',
     function: {
+      name: 'update_deck',
+      description: 'Update a deck\'s name or description.',
+      parameters: {
+        type: 'object',
+        properties: {
+          id: { type: 'number', description: 'The ID of the deck' },
+          name: { type: 'string', description: 'New name of the deck' },
+          description: { type: 'string', description: 'New description of the deck' },
+        },
+        required: ['id'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'add_to_deck',
       description: 'Add a card to a deck.',
       parameters: {

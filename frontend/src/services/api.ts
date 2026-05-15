@@ -40,6 +40,16 @@ export const fetchTransactionsApi = async (page: number, pageSize: number, type:
   return res.json();
 };
 
+export const updateDeckApi = async (id: number, name?: string, description?: string) => {
+  const res = await fetch(`/api/decks/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, description })
+  });
+  if (!res.ok) throw new Error('Failed to update deck');
+  return res.json();
+};
+
 export const createDeckApi = async (name: string) => {
   const res = await fetch('/api/decks', {
     method: 'POST',

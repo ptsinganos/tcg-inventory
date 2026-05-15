@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { Card } from '../../../shared/types';
+import { updateDeckApi } from '../services/api';
 import './DeckEditor.css';
 
 interface DeckEditorProps {
@@ -15,7 +16,18 @@ interface DeckEditorProps {
 }
 
 const DeckEditor: React.FC<DeckEditorProps> = ({ deck, onAddCard, onRemoveCard, onBack }) => {
+  const [description, setDescription] = useState(deck.description || '');
+  const [isEditing, setIsEditing] = useState(false);
   const totalCards = deck.cards.reduce((sum, c) => sum + c.quantity, 0);
+
+  const handleSaveDescription = async () => {
+    try {
+      await updateDeckApi(deck.id, undefined, description);
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Failed to save description', error);
+    }
+  };
 
   return (
     <div className="deck-editor">
@@ -25,6 +37,24 @@ const DeckEditor: React.FC<DeckEditorProps> = ({ deck, onAddCard, onRemoveCard, 
         <div className={`deck-count ${totalCards === 60 ? 'full' : ''}`}>
           {totalCards} / 60
         </div>
+      </div>
+      
+      <div className="deck-description">
+        {isEditing ? (
+          <div className="edit-desc-form">
+            <textarea 
+              value={description} 
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Enter deck description..."
+            />
+            <button onClick={handleSaveDescription}>Save</button>
+            <button onClick={() => setIsEditing(false)}>Cancel</button>
+          </div>
+        ) : (
+          <div className="view-desc" onClick={() => setIsEditing(true)}>
+            <p>{description || 'Click to add a description...'}</p>
+          </div>
+        )}
       </div>
       
       <div className="deck-cards-list">

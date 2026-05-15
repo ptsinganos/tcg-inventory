@@ -22,6 +22,10 @@ export class ToolService {
         const newDeckId = DeckService.createDeck(args.name, args.description);
         result = { id: newDeckId, name: args.name, description: args.description };
         break;
+      case 'update_deck':
+        DeckService.updateDeck(args.id, args.name, args.description);
+        result = { success: true };
+        break;
       case 'add_to_deck':
         DeckService.addCardToDeck(args.deckId, args.cardId, args.quantity);
         result = { success: true };

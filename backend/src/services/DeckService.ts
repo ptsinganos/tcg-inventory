@@ -33,6 +33,22 @@ export class DeckService {
     return result.lastInsertRowid;
   }
 
+  static updateDeck(id: number, name?: string, description?: string) {
+    let query = 'UPDATE decks SET';
+    const params = [];
+    if (name) {
+      query += ' name = ?,';
+      params.push(name);
+    }
+    if (description !== undefined) {
+      query += ' description = ?,';
+      params.push(description);
+    }
+    query = query.replace(/,$/, '') + ' WHERE id = ?';
+    params.push(id);
+    db.prepare(query).run(...params);
+  }
+
   static addCardToDeck(deckId: number, cardId: number, quantity: number) {
     const card = db.prepare('SELECT name, type, available, inDeck FROM cards WHERE id = ?').get(cardId) as any;
     if (!card) throw new Error('Card not found');

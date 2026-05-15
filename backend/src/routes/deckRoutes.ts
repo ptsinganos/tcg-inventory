@@ -22,6 +22,13 @@ router.post('/', validateDeck, (req, res) => {
   res.status(201).json({ id, name, description });
 });
 
+router.patch('/:id', (req, res) => {
+  const { id } = req.params;
+  const { name, description } = req.body;
+  DeckService.updateDeck(parseInt(id), name, description);
+  res.json({ success: true });
+});
+
 router.post('/:id/cards', (req, res) => {
   const { id } = req.params;
   const { cardId, quantity } = req.body;

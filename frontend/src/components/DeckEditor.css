@@ -176,3 +176,60 @@
   text-align: center;
   font-style: italic;
 }
+
+.deck-description {
+  margin-bottom: 1.5rem;
+}
+
+.view-desc {
+  padding: 0.75rem;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+
+.view-desc:hover {
+  border-color: #94a3b8;
+  color: #334155;
+}
+
+.edit-desc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.edit-desc-form textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+  min-height: 80px;
+}
+
+.edit-desc-form button {
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+.edit-desc-form button:first-of-type {
+  background: #2563eb;
+  color: white;
+}
+
+.edit-desc-form button:last-of-type {
+  background: #f1f5f9;
+  color: #475569;
+}
