@@ -1,3 +1,4 @@
+import React from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { fetchCardsApi } from '../services/api';
 import { PAGE_SIZE } from '../constants';
@@ -25,8 +26,18 @@ export const useCards = (filters: any) => {
 
   const cards = data?.pages.flat() ?? [];
 
+  const sortedCards = React.useMemo(() => {
+    if (filters.sortBy === 'name') {
+      return [...cards].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (filters.sortBy === 'count') {
+      return [...cards].sort((a, b) => b.available - a.available);
+    }
+    return cards;
+  }, [cards, filters.sortBy]);
+
   return { 
-    cards, 
+    cards: sortedCards, 
     loading: isLoading || isFetching, 
     isFetchingNextPage,
     loadMore: fetchNextPage, 
