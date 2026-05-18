@@ -22,7 +22,8 @@ describe('AiService', () => {
     const messages = [{ role: 'user', content: 'Hello' }];
     await AiService.chat(messages);
 
-    const callArgs = (AgentService.chat as any).mock.calls[0][0];
+    const mockedChat = vi.mocked(AgentService.chat);
+    const callArgs = mockedChat.mock.calls[0][0];
     expect(callArgs[0].role).toBe('system');
     expect(callArgs[0].content).toContain('TCG Inventory Assistant');
   });

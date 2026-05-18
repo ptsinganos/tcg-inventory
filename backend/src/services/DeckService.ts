@@ -1,20 +1,29 @@
 import db from '../db/database.js';
 import { TransactionService } from './TransactionService.js';
+import { Card } from '../../../shared/types.js';
+
+interface DeckCard extends Card {
+  quantity: number;
+}
 
 interface DeckWithCards {
   id: number;
   name: string;
   description?: string;
-  cards: any[];
+  cards: DeckCard[];
 }
 
 export class DeckService {
   static getAllDecks() {
-    return db.prepare('SELECT * FROM decks').all();
+    return db.prepare('SELECT * FROM decks').all() as { id: number; name: string; description?: string }[];
+  }
+
+  static getAllDeckCards() {
+    return db.prepare('SELECT * FROM deck_cards').all() as { deck_id: number; card_id: number; quantity: number }[];
   }
 
   static getDeckById(id: number): DeckWithCards | null {
-    const deck = db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as any;
+    const deck = db.prepare('SELECT * FROM decks WHERE id = ?').get(id) as { id: number; name: string; description?: string } | undefined;
     if (!deck) return null;
     
     const cards = db.prepare(`
@@ -22,9 +31,9 @@ export class DeckService {
       FROM cards c 
       JOIN deck_cards dc ON c.id = dc.card_id 
       WHERE dc.deck_id = ?
-    `).all(id) as any[];
+    `).all(id) as DeckCard[];
     
-    return { ...deck, cards } as DeckWithCards;
+    return { ...deck, cards };
   }
 
   static createDeck(name: string, description?: string) {
@@ -50,20 +59,20 @@ export class DeckService {
   }
 
   static addCardToDeck(deckId: number, cardId: number, quantity: number) {
-    const card = db.prepare('SELECT name, type, available, inDeck FROM cards WHERE id = ?').get(cardId) as any;
+    const card = db.prepare('SELECT name, type, available, inDeck FROM cards WHERE id = ?').get(cardId) as Card | undefined;
     if (!card) throw new Error('Card not found');
     if (card.available < quantity) throw new Error('Not enough cards available in inventory');
 
     const deck = this.getDeckById(deckId);
     if (!deck) throw new Error('Deck not found');
 
-    const currentTotal = deck.cards.reduce((sum: number, c: any) => sum + (c.quantity || 0), 0);
+    const currentTotal = deck.cards.reduce((sum, c) => sum + c.quantity, 0);
     if (currentTotal + quantity > 60) {
       throw new Error('Deck cannot exceed 60 cards');
     }
 
     // Check "Max 4" rule
-    const existingInDeck = deck.cards.find((c: any) => c.id === cardId)?.quantity || 0;
+    const existingInDeck = deck.cards.find((c) => c.id === cardId)?.quantity ?? 0;
     if (existingInDeck + quantity > 4) {
       throw new Error(`Cannot have more than 4 copies of "${card.name}"`);
     }
@@ -88,7 +97,7 @@ export class DeckService {
     const deck = this.getDeckById(deckId);
     if (!deck) throw new Error('Deck not found');
     
-    const deckCard = deck.cards.find((c: any) => c.id === cardId) as any;
+    const deckCard = deck.cards.find((c) => c.id === cardId);
     if (!deckCard || deckCard.quantity < quantity) {
       throw new Error('Not enough cards in deck');
     }
@@ -113,7 +122,7 @@ export class DeckService {
   }
 
   static deleteDeck(id: number) {
-    const cardsInDeck = db.prepare('SELECT card_id, quantity FROM deck_cards WHERE deck_id = ?').all(id) as any[];
+    const cardsInDeck = db.prepare('SELECT card_id, quantity FROM deck_cards WHERE deck_id = ?').all(id) as { card_id: number; quantity: number }[];
     
     const transaction = db.transaction(() => {
       for (const item of cardsInDeck) {

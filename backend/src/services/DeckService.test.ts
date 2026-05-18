@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import { DeckService } from './DeckService.js';
+import { Card } from '../../../shared/types.js';
 
 const testSchema = `
   CREATE TABLE IF NOT EXISTS cards (
@@ -49,7 +50,7 @@ vi.mock('../db/database.js', async () => {
 });
 
 describe('DeckService', () => {
-  let db: any;
+  let db: Database.Database;
 
   beforeEach(async () => {
     const databaseModule = await import('../db/database.js');
@@ -71,70 +72,70 @@ describe('DeckService', () => {
   });
 
   it('should create a deck', () => {
-    const id = DeckService.createDeck('My Deck', 'A test deck');
+    const id = DeckService.createDeck('My Deck', 'A test deck') as number;
     expect(id).toBe(1);
-    const deck = DeckService.getDeckById(1) as any;
+    const deck = DeckService.getDeckById(1);
     expect(deck?.name).toBe('My Deck');
   });
 
   it('should add a card to a deck and update counts', () => {
-    const deckId = DeckService.createDeck('My Deck');
-    DeckService.addCardToDeck(deckId as number, 1, 3);
+    const deckId = DeckService.createDeck('My Deck') as number;
+    DeckService.addCardToDeck(deckId, 1, 3);
 
-    const card = db.prepare('SELECT available, inDeck FROM cards WHERE id = 1').get();
+    const card = db.prepare('SELECT available, inDeck FROM cards WHERE id = 1').get() as { available: number; inDeck: number };
     expect(card.available).toBe(7);
     expect(card.inDeck).toBe(3);
 
-    const deck = DeckService.getDeckById(deckId as number);
+    const deck = DeckService.getDeckById(deckId);
     expect(deck?.cards).toHaveLength(1);
-    expect((deck?.cards as any[])[0].quantity).toBe(3);
+    expect(deck?.cards[0].quantity).toBe(3);
   });
 
   it('should fail if not enough cards available', () => {
-    const deckId = DeckService.createDeck('My Deck');
+    const deckId = DeckService.createDeck('My Deck') as number;
     expect(() => {
-      DeckService.addCardToDeck(deckId as number, 2, 5);
+      DeckService.addCardToDeck(deckId, 2, 5);
     }).toThrow('Not enough cards available in inventory');
   });
 
   it('should enforce max 4 copies for all cards (including special energies)', () => {
-    const deckId = DeckService.createDeck('My Deck');
+    const deckId = DeckService.createDeck('My Deck') as number;
     
     // Test for item card
-    DeckService.addCardToDeck(deckId as number, 1, 3);
+    DeckService.addCardToDeck(deckId, 1, 3);
     expect(() => {
-      DeckService.addCardToDeck(deckId as number, 1, 2);
+      DeckService.addCardToDeck(deckId, 1, 2);
     }).toThrow('Cannot have more than 4 copies of "Pikachu"');
 
     // Test for energy card (special energy)
-    DeckService.addCardToDeck(deckId as number, 3, 3);
+    DeckService.addCardToDeck(deckId, 3, 3);
     expect(() => {
-      DeckService.addCardToDeck(deckId as number, 3, 2);
+      DeckService.addCardToDeck(deckId, 3, 2);
     }).toThrow('Cannot have more than 4 copies of "Fire Energy"');
   });
 
   it('should enforce max 60 cards total', () => {
-    const deckId = DeckService.createDeck('My Deck');
+    const deckId = DeckService.createDeck('My Deck') as number;
     
     // Add 15 different cards (4 copies each) to reach 60
     for (let i = 1; i <= 15; i++) {
       const id = i + 10; // Use IDs that won't clash
       db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
         .run(id, `Card ${i}`, 'item', 4, 0);
-      DeckService.addCardToDeck(deckId as number, id, 4);
+      DeckService.addCardToDeck(deckId, id, 4);
     }
 
     // Try adding one more
     expect(() => {
-      DeckService.addCardToDeck(deckId as number, 1, 1);
+      DeckService.addCardToDeck(deckId, 1, 1);
     }).toThrow('Deck cannot exceed 60 cards');
   });
 
   it('should log transactions', () => {
-    const deckId = DeckService.createDeck('My Deck');
-    DeckService.addCardToDeck(deckId as number, 1, 1);
+    const deckId = DeckService.createDeck('My Deck') as number;
+    DeckService.addCardToDeck(deckId, 1, 1);
 
-    const logs = db.prepare('SELECT * FROM transaction_logs').all();
+    const logs = db.prepare('SELECT * FROM transaction_logs').all() as { card_id: number; change: number }[];
     expect(logs).toHaveLength(1);
     expect(logs[0].card_id).toBe(1);
     expect(logs[0].change).toBe(-1);

@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import { parse } from 'csv-parse/sync';
 import db from '../db/database.js';
 import { TransactionService } from '../services/TransactionService.js';
 import { replaceInventory, importCards } from '../scripts/importCsv.js';
+import { InventoryCsvRecord, DeckCsvRecord, DeckCardCsvRecord } from '../../../shared/types.js';
 
 const router = Router();
 
@@ -16,21 +18,96 @@ router.get('/inventory', (req, res) => {
   res.json(summary);
 });
 
+interface Card {
+  id: number;
+  name: string;
+  regulation: string;
+  available: number;
+  inDeck: number;
+  type: string;
+}
+
 router.get('/inventory/export', (req, res) => {
   try {
-    const cards = db.prepare('SELECT * FROM cards').all();
+    const cards = db.prepare('SELECT * FROM cards').all() as Card[];
     // Simple CSV conversion
-    const headers = ['Name', 'Regulation', 'Available', 'In deck', 'Type'];
-    const rows = cards.map((c: any) => 
-      [`"${c.name}"`, `"${c.regulation}"`, c.available, c.inDeck, `"${c.type}"`].join(',')
+    const headers = ['ID', 'Name', 'Regulation', 'Available', 'In deck', 'Type'];
+    const rows = cards.map((c) => 
+      [c.id, `"${c.name}"`, `"${c.regulation}"`, c.available, c.inDeck, `"${c.type}"`].join(',')
     );
     const csv = [headers.join(','), ...rows].join('\n');
     
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename=inventory_export.csv');
     res.send(csv);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: message });
+  }
+});
+
+router.post('/inventory/restore', (req, res) => {
+  const { inventoryCsv, decksCsv, deckCardsCsv } = req.body;
+  
+  if (!inventoryCsv || !decksCsv || !deckCardsCsv) {
+    return res.status(400).json({ error: 'All three CSV files (inventory, decks, deck_cards) are required for restore.' });
+  }
+
+  try {
+    db.transaction(() => {
+      // 1. Wipe everything
+      db.prepare('DELETE FROM transaction_logs').run();
+      db.prepare('DELETE FROM deck_cards').run();
+      db.prepare('DELETE FROM decks').run();
+      db.prepare('DELETE FROM cards').run();
+      
+      // Reset sequences
+      db.prepare("DELETE FROM sqlite_sequence WHERE name='cards'").run();
+      db.prepare("DELETE FROM sqlite_sequence WHERE name='decks'").run();
+
+      // 2. Restore Cards
+      const cardRecords = parse(inventoryCsv, { columns: true, skip_empty_lines: true, trim: true }) as InventoryCsvRecord[];
+      const insertCard = db.prepare(`
+        INSERT INTO cards (id, name, regulation, available, inDeck, type)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      for (const r of cardRecords) {
+        insertCard.run(
+          parseInt(r.ID), 
+          r.Name, 
+          r.Regulation, 
+          parseInt(r.Available), 
+          parseInt(r['In deck']), 
+          r.Type
+        );
+      }
+
+      // 3. Restore Decks
+      const deckRecords = parse(decksCsv, { columns: true, skip_empty_lines: true, trim: true }) as DeckCsvRecord[];
+      const insertDeck = db.prepare(`
+        INSERT INTO decks (id, name, description)
+        VALUES (?, ?, ?)
+      `);
+      for (const r of deckRecords) {
+        insertDeck.run(parseInt(r.ID), r.Name, r.Description);
+      }
+
+      // 4. Restore Deck Cards
+      const mappingRecords = parse(deckCardsCsv, { columns: true, skip_empty_lines: true, trim: true }) as DeckCardCsvRecord[];
+      const insertMapping = db.prepare(`
+        INSERT INTO deck_cards (deck_id, card_id, quantity)
+        VALUES (?, ?, ?)
+      `);
+      for (const r of mappingRecords) {
+        insertMapping.run(parseInt(r['Deck ID']), parseInt(r['Card ID']), parseInt(r.Quantity));
+      }
+    })();
+
+    res.json({ message: 'Database restored successfully from backup.' });
+  } catch (error: unknown) {
+    console.error('Restore error:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: message });
   }
 });
 
@@ -44,9 +121,10 @@ router.post('/inventory/import', (req, res) => {
       const result = replaceInventory();
       res.json({ message: 'Inventory replaced successfully', ...result });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Import error:', error);
-    res.status(500).json({ error: error.message });
+    const message = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: message });
   }
 });
 

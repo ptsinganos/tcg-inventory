@@ -31,3 +31,24 @@ export interface ChatMessage {
   name?: string;
   tool_call_id?: string;
 }
+
+export interface InventoryCsvRecord {
+  ID: string;
+  Name: string;
+  Regulation: string;
+  Available: string;
+  'In deck': string;
+  Type: string;
+}
+
+export interface DeckCsvRecord {
+  ID: string;
+  Name: string;
+  Description: string;
+}
+
+export interface DeckCardCsvRecord {
+  'Deck ID': string;
+  'Card ID': string;
+  Quantity: string;
+}

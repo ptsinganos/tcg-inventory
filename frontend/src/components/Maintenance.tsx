@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { importInventoryApi, exportInventoryApi } from '../services/api';
+import { importInventoryApi, exportInventoryApi, exportDeckMetadataApi, exportDeckCardsApi, restoreBackupApi } from '../services/api';
 import './Maintenance.css';
 
 const Maintenance: React.FC = () => {
   const queryClient = useQueryClient();
+  const [restoring, setRestoring] = useState(false);
+  
+  const inventoryFileRef = useRef<HTMLInputElement>(null);
+  const decksFileRef = useRef<HTMLInputElement>(null);
+  const deckCardsFileRef = useRef<HTMLInputElement>(null);
 
   const importMutation = useMutation({
     mutationFn: (mode: 'replace' | 'reset') => importInventoryApi(mode),
@@ -19,6 +24,54 @@ const Maintenance: React.FC = () => {
 
   const handleExport = () => {
     exportInventoryApi();
+    setTimeout(() => exportDeckMetadataApi(), 500);
+    setTimeout(() => exportDeckCardsApi(), 1000);
+  };
+
+  const handleRestore = async () => {
+    const invFile = inventoryFileRef.current?.files?.[0];
+    const deckFile = decksFileRef.current?.files?.[0];
+    const mappingFile = deckCardsFileRef.current?.files?.[0];
+
+    if (!invFile || !deckFile || !mappingFile) {
+      alert('Please select all three backup files (Inventory, Decks, and Mappings).');
+      return;
+    }
+
+    if (!confirm('DANGER: This will wipe your entire database and restore from these files. Continue?')) {
+      return;
+    }
+
+    setRestoring(true);
+    try {
+      const readAsText = (file: File): Promise<string> => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsText(file);
+        });
+      };
+
+      const [inventoryCsv, decksCsv, deckCardsCsv] = await Promise.all([
+        readAsText(invFile),
+        readAsText(deckFile),
+        readAsText(mappingFile)
+      ]);
+
+      const result = await restoreBackupApi(inventoryCsv, decksCsv, deckCardsCsv);
+      queryClient.invalidateQueries();
+      alert(result.message || 'Restore successful');
+      
+      // Clear inputs
+      if (inventoryFileRef.current) inventoryFileRef.current.value = '';
+      if (decksFileRef.current) decksFileRef.current.value = '';
+      if (deckCardsFileRef.current) deckCardsFileRef.current.value = '';
+    } catch (error: any) {
+      alert(`Restore failed: ${error.message}`);
+    } finally {
+      setRestoring(false);
+    }
   };
 
   const handleReplace = () => {
@@ -43,9 +96,36 @@ const Maintenance: React.FC = () => {
         
         <div className="button-group">
           <div className="card-action">
-            <h3>Export Inventory</h3>
-            <p>Download your entire inventory as a CSV file for backup or external editing.</p>
-            <button className="btn-secondary" onClick={handleExport}>Export to CSV</button>
+            <h3>Export All (Backup)</h3>
+            <p>Download your entire inventory, decks, and card mappings as 3 separate CSV files.</p>
+            <button className="btn-secondary" onClick={handleExport}>Export to CSVs</button>
+          </div>
+
+          <div className="card-action">
+            <h3>Restore Backup</h3>
+            <p>Select the 3 CSV files exported previously to reconstruct the entire state.</p>
+            <div className="file-inputs">
+              <div className="file-input-group">
+                <label htmlFor="inv-file">Inventory CSV</label>
+                <input type="file" id="inv-file" ref={inventoryFileRef} accept=".csv" />
+              </div>
+              <div className="file-input-group">
+                <label htmlFor="deck-file">Decks CSV</label>
+                <input type="file" id="deck-file" ref={decksFileRef} accept=".csv" />
+              </div>
+              <div className="file-input-group">
+                <label htmlFor="map-file">Mappings CSV</label>
+                <input type="file" id="map-file" ref={deckCardsFileRef} accept=".csv" />
+              </div>
+            </div>
+            <button 
+              className="btn-primary" 
+              onClick={handleRestore} 
+              disabled={restoring}
+              style={{ marginTop: '1rem' }}
+            >
+              {restoring ? 'Restoring...' : 'Run Restore'}
+            </button>
           </div>
           
           <div className="card-action">

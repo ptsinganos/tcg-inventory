@@ -125,3 +125,24 @@ export const importInventoryApi = async (mode: 'replace' | 'reset') => {
 export const exportInventoryApi = () => {
   window.location.href = '/api/inventory/export';
 };
+
+export const exportDeckMetadataApi = () => {
+  window.location.href = '/api/decks/export/metadata';
+};
+
+export const exportDeckCardsApi = () => {
+  window.location.href = '/api/decks/export/cards';
+};
+
+export const restoreBackupApi = async (inventoryCsv: string, decksCsv: string, deckCardsCsv: string) => {
+  const res = await fetch('/api/inventory/restore', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ inventoryCsv, decksCsv, deckCardsCsv })
+  });
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || 'Failed to restore backup');
+  }
+  return res.json();
+};

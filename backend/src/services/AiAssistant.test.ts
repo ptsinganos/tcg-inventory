@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, Mock } from 'vitest';
 import Database from 'better-sqlite3';
 import { AgentService } from './AgentService.js';
 import { ChatOpenAI } from "@langchain/openai";
@@ -90,14 +90,15 @@ vi.mock("@langchain/openai", () => {
     }))
   };
 });
-
 describe('AI Assistant Comprehensive Test Suite', () => {
-  let db: any;
-  let mockModel: any;
+  let db: Database.Database;
+  let mockInvoke: Mock;
 
   beforeEach(async () => {
     const dbModule = await import('../db/database.js');
     db = dbModule.default;
+    // ...
+
     // Clear tables in correct order to avoid FK issues
     db.prepare('DELETE FROM deck_cards').run();
     db.prepare('DELETE FROM transaction_logs').run();
@@ -110,14 +111,15 @@ describe('AI Assistant Comprehensive Test Suite', () => {
     db.prepare("INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (1, 1, 2)").run();
     db.prepare("UPDATE cards SET inDeck = 2, available = 2 WHERE id = 1").run();
 
-    mockModel = {
+    const mockModel = {
       invoke: vi.fn()
     };
-    vi.mocked(ChatOpenAI).mockReturnValue(mockModel as any);
+    mockInvoke = mockModel.invoke;
+    vi.mocked(ChatOpenAI).mockImplementation(() => mockModel as unknown as ChatOpenAI);
   });
 
   it('1. Search Cards: "Find all item cards with regulation G."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "query_cards", "arguments": {"type": "item", "regulation": "G"}}</function-call>'
       }))
@@ -130,12 +132,12 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     const result = await AgentService.chat([{ role: 'user', content: 'Find all item cards with regulation G.' }]);
 
-    expect(mockModel.invoke).toHaveBeenCalled();
+    expect(mockInvoke).toHaveBeenCalled();
     expect(result.content).toContain('I found several item cards');
   });
 
   it('2. Create Card: "Add a new supporter card \'Iono\'. I have 3."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "create_card", "arguments": {"name": "Iono", "type": "supporter", "available": 3, "regulation": "G"}}</function-call>'
       }))
@@ -148,14 +150,14 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "Add a new supporter card 'Iono'. I have 3." }]);
 
-    const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get();
+    const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get() as { available: number };
     expect(card).toBeDefined();
     expect(card.available).toBe(3);
   });
 
   it('3. Update Card: "I found another \'Professor Turo\'. Update my count."', async () => {
     // Planner first searches, then updates, then responder
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "query_cards", "arguments": {"name": "Professor Turo"}}</function-call>'
       }))
@@ -171,12 +173,12 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "I found another 'Professor Turo'. Update my count." }]);
 
-    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get();
+    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get() as { available: number };
     expect(card.available).toBe(3);
   });
 
   it('4. Create Deck: "Create a deck named \'Gardevoir EX\'."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "create_deck", "arguments": {"name": "Gardevoir EX"}}</function-call>'
       }))
@@ -189,12 +191,12 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "Create a deck named 'Gardevoir EX'." }]);
 
-    const deck = db.prepare("SELECT * FROM decks WHERE name = 'Gardevoir EX'").get();
+    const deck = db.prepare("SELECT * FROM decks WHERE name = 'Gardevoir EX'").get() as { name: string };
     expect(deck).toBeDefined();
   });
 
   it('5. List Decks: "Show me all my decks."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "list_decks", "arguments": {}}</function-call>'
       }))
@@ -210,7 +212,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
   });
 
   it('6. Add to Deck: "Add 1 copy of \'Professor Turo\' to my \'Future Box\' deck."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "query_cards", "arguments": {"name": "Professor Turo"}}</function-call>'
       }))
@@ -229,12 +231,12 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "Add 1 copy of 'Professor Turo' to my 'Future Box' deck." }]);
 
-    const deckCard = db.prepare("SELECT * FROM deck_cards WHERE deck_id = 1 AND card_id = 1").get();
+    const deckCard = db.prepare("SELECT * FROM deck_cards WHERE deck_id = 1 AND card_id = 1").get() as { quantity: number };
     expect(deckCard.quantity).toBe(3); // 2 original + 1 added
   });
 
   it('7. Remove from Deck: "Take out 1 \'Professor Turo\' from \'Future Box\'."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "remove_from_deck", "arguments": {"deckId": 1, "cardId": 1, "quantity": 1}}</function-call>'
       }))
@@ -247,12 +249,12 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "Take out 1 'Professor Turo' from 'Future Box'." }]);
 
-    const deckCard = db.prepare("SELECT * FROM deck_cards WHERE deck_id = 1 AND card_id = 1").get();
+    const deckCard = db.prepare("SELECT * FROM deck_cards WHERE deck_id = 1 AND card_id = 1").get() as { quantity: number };
     expect(deckCard.quantity).toBe(1); // 2 original - 1 removed
   });
 
   it('8. Summary: "How many unique cards do I have in total?"', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "get_inventory_summary", "arguments": {}}</function-call>'
       }))
@@ -268,7 +270,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
   });
 
   it('9. Delete Deck: "Delete my \'Future Box\' deck."', async () => {
-    mockModel.invoke
+    mockInvoke
       .mockResolvedValueOnce(new AIMessage({
         content: '<function-call>{"name": "delete_deck", "arguments": {"id": 1}}</function-call>'
       }))
@@ -285,7 +287,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
     expect(deck).toBeUndefined();
     
     // Also verify cards were returned to inventory
-    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get();
+    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get() as { available: number; inDeck: number };
     expect(card.available).toBe(4); // 2 original + 2 from deck
     expect(card.inDeck).toBe(0);
   });

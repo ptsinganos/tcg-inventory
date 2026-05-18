@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { CONFIG } from '../config.js';
 import { TransactionService } from '../services/TransactionService.js';
+import { Card } from '../../../shared/types.js';
 
 const db = new Database(CONFIG.DATABASE_PATH);
 
@@ -54,7 +55,7 @@ export const initDb = (dbInstance = db) => {
 
 export const getCards = (filters: { type?: string, regulation?: string, name?: string, limit?: number, offset?: number }, dbInstance = db) => {
   let query = 'SELECT * FROM cards WHERE 1=1';
-  const params: any[] = [];
+  const params: (string | number)[] = [];
   if (filters.type) {
     query += ' AND type = ?';
     params.push(filters.type);
@@ -77,7 +78,7 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
     }
   }
   
-  return dbInstance.prepare(query).all(...params);
+  return dbInstance.prepare(query).all(...params) as Card[];
 };
 
 export const createCard = (card: { name: string, type: string, regulation?: string, available: number }, dbInstance = db) => {
@@ -94,7 +95,7 @@ export const createCard = (card: { name: string, type: string, regulation?: stri
 };
 
 export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, available: number, change: number }>, dbInstance = db) => {
-  const current = dbInstance.prepare('SELECT * FROM cards WHERE id = ?').get(id) as any;
+  const current = dbInstance.prepare('SELECT * FROM cards WHERE id = ?').get(id) as Card | undefined;
   if (!current) throw new Error(`Card with ID ${id} not found`);
 
   // Handle relative change if provided

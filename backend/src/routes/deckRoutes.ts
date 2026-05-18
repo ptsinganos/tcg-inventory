@@ -4,6 +4,38 @@ import { validateDeck } from '../middleware/validation.js';
 
 const router = Router();
 
+router.get('/export/metadata', (req, res) => {
+  try {
+    const decks = DeckService.getAllDecks();
+    const headers = ['ID', 'Name', 'Description'];
+    const rows = decks.map((d: any) => 
+      [d.id, `"${d.name}"`, `"${d.description || ''}"`].join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=decks_metadata.csv');
+    res.send(csv);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/export/cards', (req, res) => {
+  try {
+    const mappings = DeckService.getAllDeckCards();
+    const headers = ['Deck ID', 'Card ID', 'Quantity'];
+    const rows = mappings.map((m: any) => 
+      [m.deck_id, m.card_id, m.quantity].join(',')
+    );
+    const csv = [headers.join(','), ...rows].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=deck_cards_mapping.csv');
+    res.send(csv);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/', (req, res) => {
   const decks = DeckService.getAllDecks();
   res.json(decks);

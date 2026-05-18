@@ -3,6 +3,7 @@ import request from 'supertest';
 import express from 'express';
 import inventoryRoutes from './inventoryRoutes.js';
 import db, { initDb } from '../db/database.js';
+import { Card } from '../../../shared/types.js';
 import fs from 'fs';
 
 // Mock the database to use in-memory
@@ -65,10 +66,10 @@ New Card,H,5,0`);
     expect(res.body.message).toContain('reset');
 
     // Verify data
-    const decks = db.prepare('SELECT * FROM decks').all();
+    const decks = db.prepare('SELECT * FROM decks').all() as { id: number; name: string }[];
     expect(decks).toHaveLength(0); // Decks should be cleared
 
-    const cards = db.prepare('SELECT * FROM cards').all() as any[];
+    const cards = db.prepare('SELECT * FROM cards').all() as Card[];
     expect(cards).toHaveLength(5); // CSV_FILES count is 5, each getting New Card
     expect(cards[0].name).toBe('New Card');
   });
@@ -76,7 +77,6 @@ New Card,H,5,0`);
   it('POST /api/inventory/import (replace) - should replace inventory but keep decks', async () => {
     // Existing deck
     db.prepare("INSERT INTO decks (name) VALUES (?)").run('Persistent Deck');
-    const deckId = (db.prepare('SELECT id FROM decks').get() as any).id;
     
     // Mock CSV content
     vi.mocked(fs.existsSync).mockReturnValue(true);
@@ -92,7 +92,7 @@ Card A,G,10,0`);
     expect(res.body.importedCount).toBeGreaterThan(0);
 
     // Verify deck is still there
-    const decks = db.prepare('SELECT * FROM decks').all() as any[];
+    const decks = db.prepare('SELECT * FROM decks').all() as { id: number; name: string }[];
     expect(decks).toHaveLength(1);
     expect(decks[0].name).toBe('Persistent Deck');
   });
@@ -115,7 +115,7 @@ Card A,G,10,0`);
     expect(res.body.error).toBe('Disk failure');
 
     // Verify "Before" card is still there because of transaction rollback
-    const cards = db.prepare('SELECT * FROM cards').all() as any[];
+    const cards = db.prepare('SELECT * FROM cards').all() as Card[];
     expect(cards).toHaveLength(1);
     expect(cards[0].name).toBe('Before');
   });

@@ -1,7 +1,7 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { StateGraph, START, END } from "@langchain/langgraph";
 import { Annotation } from "@langchain/langgraph";
-import { BaseMessage, HumanMessage, AIMessage, SystemMessage, ToolMessage } from "@langchain/core/messages";
+import { BaseMessage, HumanMessage, AIMessage, SystemMessage, ToolMessage, ToolCall } from "@langchain/core/messages";
 import { ToolService, tools } from "./ToolService.js";
 import { AiParser } from "../utils/AiParser.js";
 import { CONFIG } from "../config.js";
@@ -120,9 +120,9 @@ Do NOT use markdown code blocks for tool calls. If a task is complete, respond w
     }
     
     // Parse tool calls from response
-    let content = response.content as string;
+    const content = response.content as string;
     console.log("Response content: ", content)
-    let toolCalls: any[] = [];
+    let toolCalls: ToolCall[] = [];
     
     if (content.includes('<function-call>')) {
       toolCalls = AiParser.parseXmlToolCalls(content);
@@ -152,7 +152,7 @@ Do NOT use markdown code blocks for tool calls. If a task is complete, respond w
       }
 
       return {
-        messages: [new AIMessage({ content: content, tool_calls: toolCalls as any })],
+        messages: [new AIMessage({ content: content, tool_calls: toolCalls })],
         nextStep: "executor"
       };
     }

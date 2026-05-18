@@ -50,7 +50,7 @@ describe('Card Routes - Regulation Validation', () => {
       .post('/api/cards') as any)
       .send({ name: 'Empty Reg', type: 'item', regulation: '', available: 1 });
     expect(res.status).toBe(201);
-    expect(res.body.regulation).toBe(''); // Input was empty
+    expect((res.body as { regulation: string }).regulation).toBe(''); // Input was empty
   });
 
   it('should reject invalid regulation marks', async () => {
@@ -58,7 +58,7 @@ describe('Card Routes - Regulation Validation', () => {
       .post('/api/cards') as any)
       .send({ name: 'Bad Card', type: 'item', regulation: '1', available: 1 });
     expect(res.status).toBe(400);
-    expect(res.body.error).toContain('Invalid regulation mark');
+    expect((res.body as { error: string }).error).toContain('Invalid regulation mark');
   });
 
   it('should reject multi-character regulation marks', async () => {
