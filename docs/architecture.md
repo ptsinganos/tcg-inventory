@@ -57,3 +57,10 @@ graph TD
 - Inventory is initialized from CSV files in the `data/` directory during first boot.
 - All modifications to card quantities (available vs. in-deck) are wrapped in SQLite transactions to ensure data integrity.
 - Every change is logged in the `transaction_logs` table for auditing.
+
+## Data Integrity & Persistence
+- The system employs an event-sourced-inspired pattern for inventory management.
+- **Initial State**: Bulk data ingestion is supported via CSV imports, serving as the system's baseline.
+- **Transaction Logging**: All subsequent state changes (additions, removals, movements) are recorded in an immutable-style transaction log.
+- **Audit & Recovery**: The current inventory state is a derivative of the initial baseline plus the aggregate of all recorded transactions. This allows for full data reconstruction, ensuring auditability and providing a robust recovery mechanism if the primary inventory store becomes desynchronized.
+- **Interoperability**: The inventory state can be exported to CSV format, facilitating external analysis and system backups.
