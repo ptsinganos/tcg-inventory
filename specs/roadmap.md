@@ -67,3 +67,15 @@
     - Functionality to replace or update the entire inventory database from CSV files.
 - **Dependency-aware Import Logic:**
     - Logic to handle card availability and deck assignments correctly during bulk imports.
+
+## Phase 10: Shared Cards Architecture [IN PROGRESS]
+- **Schema Migration:**
+    - Move from physical locking to a "Deck List vs. Inventory Pool" model.
+    - Decouple card ownership from deck assignment.
+- **Inventory Pool Logic:**
+    - Calculate and display card sufficiency (Owned vs. Needed across all decks).
+    - Implement "Sharing Required" status for staples.
+- **Service Refactoring:**
+    - Update `DeckService` to handle non-destructive card assignment.
+- **UI Enhancements:**
+    - Visual indicators for missing or shared cards in deck views.
