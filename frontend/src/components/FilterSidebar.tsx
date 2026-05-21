@@ -8,6 +8,7 @@ interface FilterSidebarProps {
     type: string;
     regulation: string;
     name: string;
+    pool_status: string;
     sortBy: string;
   };
   onFilterChange: (key: string, value: string) => void;
@@ -38,6 +39,15 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({ filters, onFilterChange }
           <option value="none">None</option>
           <option value="name">Name</option>
           <option value="count">Count</option>
+        </select>
+      </div>
+      <div className="filter-group">
+        <label>Pool Status</label>
+        <select value={filters.pool_status} onChange={(e) => onFilterChange('pool_status', e.target.value)}>
+          <option value="">All Statuses</option>
+          <option value="OK">OK</option>
+          <option value="Shared">Shared</option>
+          <option value="Missing">Missing</option>
         </select>
       </div>
       <div className="filter-group">

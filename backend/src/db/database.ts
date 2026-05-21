@@ -112,33 +112,39 @@ export const initDb = (dbInstance = db) => {
   `);
 };
 
-export const getCards = (filters: { type?: string, regulation?: string, name?: string, limit?: number, offset?: number }, dbInstance = db) => {
+export const getCards = (filters: { type?: string, regulation?: string, name?: string, pool_status?: string, limit?: number, offset?: number }, dbInstance = db) => {
   let query = `
-    SELECT 
-      c.*,
-      IFNULL(u.max_needed, 0) as max_needed,
-      IFNULL(u.cumulative_needed, 0) as cumulative_needed,
-      CASE 
-        WHEN c.total_owned >= IFNULL(u.cumulative_needed, 0) THEN 'OK'
-        WHEN c.total_owned >= IFNULL(u.max_needed, 0) THEN 'Shared'
-        ELSE 'Missing'
-      END as pool_status
-    FROM cards c
-    LEFT JOIN card_usage u ON c.id = u.card_id
+    SELECT * FROM (
+      SELECT 
+        c.*,
+        IFNULL(u.max_needed, 0) as max_needed,
+        IFNULL(u.cumulative_needed, 0) as cumulative_needed,
+        CASE 
+          WHEN c.total_owned >= IFNULL(u.cumulative_needed, 0) THEN 'OK'
+          WHEN c.total_owned >= IFNULL(u.max_needed, 0) THEN 'Shared'
+          ELSE 'Missing'
+        END as pool_status
+      FROM cards c
+      LEFT JOIN card_usage u ON c.id = u.card_id
+    )
     WHERE 1=1
   `;
   const params: (string | number)[] = [];
   if (filters.type) {
-    query += ' AND c.type = ?';
+    query += ' AND type = ?';
     params.push(filters.type);
   }
   if (filters.regulation) {
-    query += ' AND c.regulation = ?';
+    query += ' AND regulation = ?';
     params.push(filters.regulation);
   }
   if (filters.name) {
-    query += ' AND c.name LIKE ?';
+    query += ' AND name LIKE ?';
     params.push(`%${filters.name}%`);
+  }
+  if (filters.pool_status) {
+    query += ' AND pool_status = ?';
+    params.push(filters.pool_status);
   }
   
   if (filters.limit !== undefined) {

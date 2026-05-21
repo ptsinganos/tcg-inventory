@@ -19,7 +19,7 @@ import './components/Toast.css';
 
 function App() {
   const [activeView, setActiveView] = useState<View>(VIEWS.CARDS);
-  const [filters, setFilters] = useState({ type: '', regulation: '', name: '', sortBy: 'none' });
+  const [filters, setFilters] = useState({ type: '', regulation: '', name: '', pool_status: '', sortBy: 'none' });
   const [toasts, setToasts] = useState<Omit<ToastProps, 'onClose'>[]>([]);
   const [editingCard, setEditingCard] = useState<Card | null>(null);
 

@@ -11,11 +11,12 @@ router.get('/regulations', (req, res) => {
 });
 
 router.get('/', (req, res) => {
-  const { type, regulation, name, limit, offset } = req.query;
+  const { type, regulation, name, pool_status, limit, offset } = req.query;
   const cards = getCards({ 
     type: type as string, 
     regulation: regulation as string, 
     name: name as string,
+    pool_status: pool_status as string,
     limit: limit ? parseInt(limit as string) : undefined,
     offset: offset ? parseInt(offset as string) : undefined
   });
