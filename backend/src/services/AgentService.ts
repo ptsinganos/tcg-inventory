@@ -44,18 +44,43 @@ export type AgentStateType = typeof AgentState.State;
  * Implements a Planner-Executor-Responder pattern.
  */
 export class AgentService {
+  private static model: ChatOpenAI | null = null;
+  private static compiledApp: any = null;
+
   /**
-   * Configures and returns the LangChain ChatOpenAI model.
+   * Returns a singleton instance of the ChatOpenAI model.
    */
   private static getModel() {
-    return new ChatOpenAI({
-      model: CONFIG.MODEL_NAME,
-      temperature: 0,
-      configuration: {
-        baseURL: CONFIG.LLM_API_URL,
-        apiKey: CONFIG.LLM_API_KEY,
-      },
-    });
+    if (!this.model) {
+      this.model = new ChatOpenAI({
+        model: CONFIG.MODEL_NAME,
+        temperature: 0,
+        configuration: {
+          baseURL: CONFIG.LLM_API_URL,
+          apiKey: CONFIG.LLM_API_KEY,
+        },
+      });
+    }
+    return this.model;
+  }
+
+  /**
+   * Returns the compiled LangGraph application, initializing it if necessary.
+   */
+  private static getApp() {
+    if (!this.compiledApp) {
+      const workflow = new StateGraph(AgentState)
+        .addNode("planner", (state) => this.planner(state))
+        .addNode("executor", (state) => this.executor(state))
+        .addNode("responder", (state) => this.responder(state))
+        .addEdge(START, "planner")
+        .addConditionalEdges("planner", (state) => state.nextStep)
+        .addConditionalEdges("executor", (state) => state.nextStep)
+        .addEdge("responder", END);
+
+      this.compiledApp = workflow.compile();
+    }
+    return this.compiledApp;
   }
 
   private static filterMessages(messages: BaseMessage[]): BaseMessage[] {
@@ -261,16 +286,7 @@ IMPORTANT:
       return new HumanMessage(m.content);
     });
 
-    const workflow = new StateGraph(AgentState)
-      .addNode("planner", (state) => this.planner(state))
-      .addNode("executor", (state) => this.executor(state))
-      .addNode("responder", (state) => this.responder(state))
-      .addEdge(START, "planner")
-      .addConditionalEdges("planner", (state) => state.nextStep)
-      .addConditionalEdges("executor", (state) => state.nextStep)
-      .addEdge("responder", END);
-
-    const app = workflow.compile();
+    const app = this.getApp();
     
     try {
       const result = await app.invoke({

@@ -125,21 +125,21 @@ vi.mock('./DeckService.js', async () => {
 });
 
 // Mock ChatOpenAI
+const mockInvoke = vi.fn();
 vi.mock("@langchain/openai", () => {
   return {
     ChatOpenAI: vi.fn().mockImplementation(() => ({
-      invoke: vi.fn()
+      invoke: mockInvoke
     }))
   };
 });
+
 describe('AI Assistant Comprehensive Test Suite', () => {
   let db: Database.Database;
-  let mockInvoke: Mock;
 
   beforeEach(async () => {
     const dbModule = await import('../db/database.js');
     db = dbModule.default;
-    // ...
 
     // Clear tables in correct order to avoid FK issues
     db.prepare('DELETE FROM deck_cards').run();
@@ -152,11 +152,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
     db.prepare("INSERT INTO decks (id, name) VALUES (1, 'Future Box')").run();
     db.prepare("INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (1, 1, 2)").run();
 
-    const mockModel = {
-      invoke: vi.fn()
-    };
-    mockInvoke = mockModel.invoke;
-    vi.mocked(ChatOpenAI).mockImplementation(() => mockModel as unknown as ChatOpenAI);
+    mockInvoke.mockReset();
   });
 
   it('1. Search Cards: "Find all item cards with regulation G."', async () => {
