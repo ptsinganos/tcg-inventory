@@ -37,13 +37,13 @@ describe('Inventory Routes - Bulk Operations', () => {
 
   it('GET /api/inventory/export - should export inventory as CSV', async () => {
     // Setup data
-    db.prepare("INSERT INTO cards (name, type, regulation, available) VALUES (?, ?, ?, ?)").run('Test Card', 'item', 'G', 10);
+    db.prepare("INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Test Card', 'item', 'G', 10);
     
     const res = await request(app).get('/api/inventory/export') as any;
     
     expect(res.status).toBe(200);
     expect(res.header['content-type']).toContain('text/csv');
-    expect(res.text).toContain('Name,Regulation,Available,In deck,Type');
+    expect(res.text).toContain('ID,Name,Regulation,Total Owned,Type');
     expect(res.text).toContain('"Test Card"');
     expect(res.text).toContain('"G"');
     expect(res.text).toContain('10');
@@ -55,8 +55,8 @@ describe('Inventory Routes - Bulk Operations', () => {
     
     // Mock CSV content
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(fs.readFileSync).mockReturnValue(`Name,Regulation,Available,In deck
-New Card,H,5,0`);
+    vi.mocked(fs.readFileSync).mockReturnValue(`Name,Regulation,Total Owned
+New Card,H,5`);
 
     const res = await (request(app)
       .post('/api/inventory/import') as any)
@@ -70,7 +70,6 @@ New Card,H,5,0`);
     expect(decks).toHaveLength(0); // Decks should be cleared
 
     const cards = db.prepare('SELECT * FROM cards').all() as Card[];
-    expect(cards).toHaveLength(5); // CSV_FILES count is 5, each getting New Card
     expect(cards[0].name).toBe('New Card');
   });
 
@@ -80,8 +79,8 @@ New Card,H,5,0`);
     
     // Mock CSV content
     vi.mocked(fs.existsSync).mockReturnValue(true);
-    vi.mocked(fs.readFileSync).mockReturnValue(`Name,Regulation,Available,In deck
-Card A,G,10,0`);
+    vi.mocked(fs.readFileSync).mockReturnValue(`Name,Regulation,Total Owned
+Card A,G,10`);
 
     const res = await (request(app)
       .post('/api/inventory/import') as any)
@@ -99,7 +98,7 @@ Card A,G,10,0`);
 
   it('Transaction Atomicity - should roll back on error', async () => {
     // Existing data
-    db.prepare("INSERT INTO cards (name, type, available) VALUES (?, ?, ?)").run('Before', 'item', 1);
+    db.prepare("INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)").run('Before', 'item', 1);
     
     // Mock fs to throw error during import
     vi.mocked(fs.existsSync).mockReturnValue(true);

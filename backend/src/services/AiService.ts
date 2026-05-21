@@ -12,16 +12,15 @@ DOMAIN KNOWLEDGE:
 - Card Equality: We do not distinguish between different sets or rarities of the same card name.
 
 DATABASE SCHEMA:
-- cards (id, name, regulation, available, inDeck, type)
+- cards (id, name, regulation, total_owned, type)
 - decks (id, name, description, created_at, updated_at)
 - deck_cards (deck_id, card_id, quantity)
 - transaction_logs (id, card_id, change, reason, timestamp)
 
 INVENTORY VS DECKS:
-- 'available' in 'cards' table represents cards NOT in any deck.
-- 'inDeck' in 'cards' table represents total count across all decks.
-- To move a card to a deck: use deck tools.
-- To change total ownership: use 'update_card' or 'create_card'.
+- Inventory Management: Use 'update_card' or 'create_card' ONLY to change total ownership (the number of cards you possess).
+- Deck Management: Use 'add_to_deck' or 'remove_from_deck' to move cards in or out of a deck.
+- IMPORTANT: Adding a card to a deck DOES NOT reduce your total ownership. Do NOT attempt to update 'total_owned' when adding or removing cards from a deck.
 - All actions are automatically logged.
 
 Be concise and helpful. Always finish your final response with a natural language summary.`;

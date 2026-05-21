@@ -4,7 +4,7 @@ import { AgentService } from './AgentService.js';
 import { ChatOpenAI } from "@langchain/openai";
 import { AIMessage } from "@langchain/core/messages";
 
-// Mock the database
+// Mock the database and services
 vi.mock('../db/database.js', async () => {
   const Database = (await import('better-sqlite3')).default;
   const db = new Database(':memory:');
@@ -15,8 +15,7 @@ vi.mock('../db/database.js', async () => {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       regulation TEXT,
-      available INTEGER DEFAULT 0,
-      inDeck INTEGER DEFAULT 0,
+      total_owned INTEGER DEFAULT 0,
       type TEXT NOT NULL
     );
 
@@ -68,8 +67,8 @@ vi.mock('../db/database.js', async () => {
       return db.prepare(query).all(...params);
     },
     createCard: (card: any) => {
-      const stmt = db.prepare('INSERT INTO cards (name, type, regulation, available) VALUES (?, ?, ?, ?)');
-      const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
+      const stmt = db.prepare('INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)');
+      const result = stmt.run(card.name, card.type, card.regulation || 'G', card.total_owned);
       return result.lastInsertRowid;
     },
     updateCard: (id: number, updates: any) => {
@@ -79,6 +78,49 @@ vi.mock('../db/database.js', async () => {
       db.prepare(`UPDATE cards SET ${fields} WHERE id = ?`).run(...values, id);
     },
     initDb: vi.fn()
+  };
+});
+
+// Mock DeckService to use the same in-memory DB
+vi.mock('./DeckService.js', async () => {
+  const dbModule = (await import('../db/database.js')) as any;
+  const db = dbModule.default;
+  
+  return {
+    DeckService: {
+      getAllDecks: () => db.prepare('SELECT * FROM decks').all(),
+      getDeckById: (id: number) => {
+        const deck = db.prepare('SELECT * FROM decks WHERE id = ?').get(id);
+        if (!deck) return null;
+        const cards = db.prepare('SELECT * FROM deck_cards WHERE deck_id = ?').all(id);
+        return { ...deck, cards };
+      },
+      createDeck: (name: string, description?: string) => {
+        const stmt = db.prepare('INSERT INTO decks (name, description) VALUES (?, ?)');
+        const result = stmt.run(name, description);
+        return result.lastInsertRowid;
+      },
+      addCardToDeck: (deckId: number, cardId: number, quantity: number) => {
+        db.prepare(`
+          INSERT INTO deck_cards (deck_id, card_id, quantity) 
+          VALUES (?, ?, ?)
+          ON CONFLICT(deck_id, card_id) DO UPDATE SET quantity = quantity + ?
+        `).run(deckId, cardId, quantity, quantity);
+      },
+      removeCardFromDeck: (deckId: number, cardId: number, quantity: number) => {
+        const current = db.prepare('SELECT quantity FROM deck_cards WHERE deck_id = ? AND card_id = ?').get(deckId, cardId) as any;
+        if (!current) return;
+        if (current.quantity <= quantity) {
+          db.prepare('DELETE FROM deck_cards WHERE deck_id = ? AND card_id = ?').run(deckId, cardId);
+        } else {
+          db.prepare('UPDATE deck_cards SET quantity = quantity - ? WHERE deck_id = ? AND card_id = ?').run(quantity, deckId, cardId);
+        }
+      },
+      deleteDeck: (id: number) => {
+        db.prepare('DELETE FROM deck_cards WHERE deck_id = ?').run(id);
+        db.prepare('DELETE FROM decks WHERE id = ?').run(id);
+      }
+    }
   };
 });
 
@@ -106,10 +148,9 @@ describe('AI Assistant Comprehensive Test Suite', () => {
     db.prepare('DELETE FROM cards').run();
 
     // Insert dummy data
-    db.prepare("INSERT INTO cards (id, name, type, regulation, available) VALUES (1, 'Professor Turo', 'supporter', 'G', 4)").run();
+    db.prepare("INSERT INTO cards (id, name, type, regulation, total_owned) VALUES (1, 'Professor Turo', 'supporter', 'G', 4)").run();
     db.prepare("INSERT INTO decks (id, name) VALUES (1, 'Future Box')").run();
     db.prepare("INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (1, 1, 2)").run();
-    db.prepare("UPDATE cards SET inDeck = 2, available = 2 WHERE id = 1").run();
 
     const mockModel = {
       invoke: vi.fn()
@@ -139,7 +180,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
   it('2. Create Card: "Add a new supporter card \'Iono\'. I have 3."', async () => {
     mockInvoke
       .mockResolvedValueOnce(new AIMessage({
-        content: '<function-call>{"name": "create_card", "arguments": {"name": "Iono", "type": "supporter", "available": 3, "regulation": "G"}}</function-call>'
+        content: '<function-call>{"name": "create_card", "arguments": {"name": "Iono", "type": "supporter", "total_owned": 3, "regulation": "G"}}</function-call>'
       }))
       .mockResolvedValueOnce(new AIMessage({
         content: "Added 'Iono' to your inventory."
@@ -150,9 +191,9 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "Add a new supporter card 'Iono'. I have 3." }]);
 
-    const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get() as { available: number };
+    const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get() as { total_owned: number };
     expect(card).toBeDefined();
-    expect(card.available).toBe(3);
+    expect(card.total_owned).toBe(3);
   });
 
   it('3. Update Card: "I found another \'Professor Turo\'. Update my count."', async () => {
@@ -162,7 +203,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
         content: '<function-call>{"name": "query_cards", "arguments": {"name": "Professor Turo"}}</function-call>'
       }))
       .mockResolvedValueOnce(new AIMessage({
-        content: '<function-call>{"name": "update_card", "arguments": {"id": 1, "available": 3}}</function-call>'
+        content: '<function-call>{"name": "update_card", "arguments": {"id": 1, "total_owned": 3}}</function-call>'
       }))
       .mockResolvedValueOnce(new AIMessage({
         content: "Updated 'Professor Turo' count to 3."
@@ -173,8 +214,8 @@ describe('AI Assistant Comprehensive Test Suite', () => {
 
     await AgentService.chat([{ role: 'user', content: "I found another 'Professor Turo'. Update my count." }]);
 
-    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get() as { available: number };
-    expect(card.available).toBe(3);
+    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get() as { total_owned: number };
+    expect(card.total_owned).toBe(3);
   });
 
   it('4. Create Deck: "Create a deck named \'Gardevoir EX\'."', async () => {
@@ -287,8 +328,7 @@ describe('AI Assistant Comprehensive Test Suite', () => {
     expect(deck).toBeUndefined();
     
     // Also verify cards were returned to inventory
-    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get() as { available: number; inDeck: number };
-    expect(card.available).toBe(4); // 2 original + 2 from deck
-    expect(card.inDeck).toBe(0);
+    const card = db.prepare("SELECT * FROM cards WHERE id = 1").get() as { total_owned: number };
+    expect(card.total_owned).toBe(4); // 2 original + 2 from deck
   });
 });

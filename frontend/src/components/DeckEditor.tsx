@@ -59,9 +59,17 @@ const DeckEditor: React.FC<DeckEditorProps> = ({ deck, onAddCard, onRemoveCard, 
       
       <div className="deck-cards-list">
         {deck.cards.map((card) => (
-          <div key={card.id} className="deck-card-item">
+          <div key={card.id} className={`deck-card-item status-border-${card.pool_status}`}>
             <div className="card-info">
-              <span className="card-name">{card.name}</span>
+              <div className="name-status-row">
+                {card.pool_status && (
+                  <span 
+                    className={`status-dot dot-${card.pool_status}`} 
+                    title={`${card.pool_status}: Owned ${card.total_owned}, Max Needed ${card.max_needed}, Cumulative ${card.cumulative_needed}`} 
+                  />
+                )}
+                <span className="card-name">{card.name}</span>
+              </div>
               <span className="card-type-tag">{card.type}</span>
             </div>
             <div className="quantity-controls">

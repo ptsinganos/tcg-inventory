@@ -17,12 +17,12 @@ const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, on
     name: string;
     type: CardType;
     regulation: string;
-    available: number;
+    total_owned: number;
   }>({
     name: initialData?.name || '',
     type: initialData?.type || 'item',
     regulation: initialData?.regulation || 'G',
-    available: initialData?.available || 1
+    total_owned: initialData?.total_owned || 1
   });
 
   useEffect(() => {
@@ -31,7 +31,7 @@ const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, on
         name: initialData.name,
         type: initialData.type,
         regulation: initialData.regulation,
-        available: initialData.available
+        total_owned: initialData.total_owned
       });
     }
   }, [initialData]);
@@ -108,15 +108,10 @@ const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, on
           <input 
             type="number" 
             min="0"
-            value={formData.available}
-            onChange={(e) => setFormData({...formData, available: parseInt(e.target.value) || 0})}
+            value={formData.total_owned}
+            onChange={(e) => setFormData({...formData, total_owned: parseInt(e.target.value) || 0})}
             disabled={mutation.isPending}
           />
-          {isEdit && (
-            <small className="form-hint">
-              Currently {initialData.inDeck} in decks. Total available will be updated.
-            </small>
-          )}
         </div>
         <div className="form-actions">
           <button type="button" className="cancel-btn" onClick={onCancel} disabled={mutation.isPending}>Cancel</button>

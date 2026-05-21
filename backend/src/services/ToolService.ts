@@ -37,8 +37,7 @@ export class ToolService {
       case 'get_inventory_summary':
         result = db.prepare(`
           SELECT 
-            SUM(available) as totalAvailable,
-            SUM(inDeck) as totalInDecks,
+            SUM(total_owned) as totalOwned,
             COUNT(*) as uniqueCards
           FROM cards
         `).get();
@@ -48,7 +47,7 @@ export class ToolService {
           name: args.name,
           type: args.type,
           regulation: args.regulation || 'G',
-          available: args.available
+          total_owned: args.total_owned
         });
         result = { id: newCardId, ...args };
         break;

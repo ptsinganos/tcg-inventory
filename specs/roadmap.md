@@ -68,7 +68,7 @@
 - **Dependency-aware Import Logic:**
     - Logic to handle card availability and deck assignments correctly during bulk imports.
 
-## Phase 10: Shared Cards Architecture [IN PROGRESS]
+## Phase 10: Shared Cards Architecture [COMPLETE]
 - **Schema Migration:**
     - Move from physical locking to a "Deck List vs. Inventory Pool" model.
     - Decouple card ownership from deck assignment.

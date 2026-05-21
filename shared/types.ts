@@ -6,9 +6,12 @@ export interface Card {
   id?: number;
   name: string;
   regulation: string;
-  available: number;
-  inDeck: number;
+  total_owned: number;
   type: CardType;
+  // Sufficiency metadata
+  max_needed?: number;
+  cumulative_needed?: number;
+  pool_status?: 'OK' | 'Shared' | 'Missing';
 }
 
 export interface Deck {
@@ -36,7 +39,10 @@ export interface InventoryCsvRecord {
   ID: string;
   Name: string;
   Regulation: string;
+  'Total Owned': string;
+  /** @deprecated */
   Available: string;
+  /** @deprecated */
   'In deck': string;
   Type: string;
 }

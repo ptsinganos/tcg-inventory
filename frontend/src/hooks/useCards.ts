@@ -31,7 +31,7 @@ export const useCards = (filters: any) => {
       return [...cards].sort((a, b) => a.name.localeCompare(b.name));
     }
     if (filters.sortBy === 'count') {
-      return [...cards].sort((a, b) => b.available - a.available);
+      return [...cards].sort((a, b) => b.total_owned - a.total_owned);
     }
     return cards;
   }, [cards, filters.sortBy]);

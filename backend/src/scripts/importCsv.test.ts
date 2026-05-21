@@ -20,14 +20,12 @@ describe('CSV Import Logic', () => {
 
   beforeEach(() => {
     db = new Database(':memory:');
-    // Initialize schema (assuming schema is available or can be recreated)
     db.exec(`
       CREATE TABLE IF NOT EXISTS cards (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         regulation TEXT,
-        available INTEGER DEFAULT 0,
-        inDeck INTEGER DEFAULT 0,
+        total_owned INTEGER DEFAULT 0,
         type TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS transaction_logs (
@@ -48,35 +46,33 @@ describe('CSV Import Logic', () => {
     vi.mocked(fs.existsSync).mockReturnValue(true);
     
     // Mock file content for a single file (e.g., the first one 'energies.csv')
-    const mockCsvContent = `Name,Regulation,Available,In deck
-Basic Fire Energy,G,10,2
-Basic Water Energy,G,5,0`;
+    const mockCsvContent = `Name,Regulation,Total Owned
+Basic Fire Energy,G,12
+Basic Water Energy,G,5`;
     
     vi.mocked(fs.readFileSync).mockImplementation((path: any) => {
         if (path.toString().includes('energies.csv')) return mockCsvContent;
-        return `Name,Regulation,Available,In deck`; // Other files empty
+        return `Name,Regulation,Total Owned`; // Other files empty
     });
 
     importCards(db);
 
     // Verify data in the database
-    const cards = db.prepare("SELECT * FROM cards WHERE type = 'energy'").all() as { name: string; regulation: string; available: number; inDeck: number }[];
+    const cards = db.prepare("SELECT * FROM cards WHERE type = 'energy'").all() as { name: string; regulation: string; total_owned: number }[];
     expect(cards).toHaveLength(2);
     
     expect(cards[0].name).toBe('Basic Fire Energy');
     expect(cards[0].regulation).toBe('G');
-    expect(cards[0].available).toBe(10);
-    expect(cards[0].inDeck).toBe(2);
+    expect(cards[0].total_owned).toBe(12);
     
     expect(cards[1].name).toBe('Basic Water Energy');
     expect(cards[1].regulation).toBe('G');
-    expect(cards[1].available).toBe(5);
-    expect(cards[1].inDeck).toBe(0);
+    expect(cards[1].total_owned).toBe(5);
 
     // Verify transaction logs
     const logs = db.prepare('SELECT * FROM transaction_logs').all() as { change: number; reason: string }[];
     expect(logs).toHaveLength(2);
-    expect(logs[0].change).toBe(10);
+    expect(logs[0].change).toBe(12);
     expect(logs[0].reason).toContain('CSV Import');
   });
 

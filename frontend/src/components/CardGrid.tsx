@@ -45,21 +45,28 @@ const CardGrid: React.FC<CardGridProps> = ({
       {cards.map((card) => {
         const cardInDeck = deckCards.find(c => c.id === card.id);
         const qtyInDeck = cardInDeck?.quantity || 0;
+        // Shared Resource Pool: adding to deck doesn't require physical inventory
         const canAdd = totalDeckCount < 60 && 
-                       card.available > 0 && 
                        qtyInDeck < (card.type === 'energy' ? 60 : 4);
 
         return (
-          <div key={card.id} className="card-item">
+          <div key={card.id} className={`card-item ${card.pool_status ? `border-${card.pool_status}` : ''}`}>
             <div className="card-header">
               <span className={`card-type type-${card.type}`}>{card.type}</span>
+              {card.pool_status && (
+                <span className={`pool-status status-${card.pool_status}`}>
+                  {card.pool_status}
+                </span>
+              )}
               <span className="card-reg">{card.regulation}</span>
             </div>
             <h4 className="card-name">{card.name}</h4>
             <div className="card-stats">
-              <span>Inventory: {card.available}</span>
+              <span>Owned: {card.total_owned}</span>
               {isDeckMode && <span className="in-deck-stat">In Deck: {qtyInDeck}</span>}
-              {!isDeckMode && <span>In Decks: {card.inDeck}</span>}
+              {!isDeckMode && card.cumulative_needed !== undefined && (
+                <span title="Total needed for all decks">Needed: {card.cumulative_needed}</span>
+              )}
             </div>
             <div className="card-actions">
               {isDeckMode ? (

@@ -10,7 +10,7 @@ describe('Server-side Pagination', () => {
     testDb = new Database(':memory:');
     testDb.exec(schema);
     
-    const insert = testDb.prepare('INSERT INTO cards (name, type, available) VALUES (?, ?, ?)');
+    const insert = testDb.prepare('INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)');
     for (let i = 1; i <= 10; i++) {
       insert.run(`Card ${i}`, 'item', 1);
     }
@@ -35,9 +35,9 @@ describe('Server-side Pagination', () => {
   });
   it('should work combined with filters', () => {
     // Add a different type
-    testDb.prepare('INSERT INTO cards (name, type, available) VALUES (?, ?, ?)')
+    testDb.prepare('INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)')
       .run('Supporter 1', 'supporter', 1);
-    testDb.prepare('INSERT INTO cards (name, type, available) VALUES (?, ?, ?)')
+    testDb.prepare('INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)')
       .run('Supporter 2', 'supporter', 1);
 
     const results = getCards({ type: 'supporter', limit: 1 }, testDb) as Card[];

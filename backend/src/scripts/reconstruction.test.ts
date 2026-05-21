@@ -37,8 +37,8 @@ describe('Reconstruction Integration Test', () => {
 
   it('Full Cycle: Seed -> Export -> Wipe -> Restore -> Verify', async () => {
     // 1. Seed Data
-    db.prepare("INSERT INTO cards (name, type, regulation, available, inDeck) VALUES (?, ?, ?, ?, ?)").run('Card A', 'item', 'G', 10, 2);
-    db.prepare("INSERT INTO cards (name, type, regulation, available, inDeck) VALUES (?, ?, ?, ?, ?)").run('Card B', 'supporter', 'H', 5, 1);
+    db.prepare("INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Card A', 'item', 'G', 12);
+    db.prepare("INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Card B', 'supporter', 'H', 6);
 
     db.prepare("INSERT INTO decks (name, description) VALUES (?, ?)").run('Deck 1', 'Desc 1');
 
@@ -59,8 +59,8 @@ describe('Reconstruction Integration Test', () => {
     const deckCardsCsv = cardExport.text;
 
     // Verify CSV content looks sane
-    expect(inventoryCsv).toContain('ID,Name,Regulation,Available,In deck,Type');
-    expect(inventoryCsv).toContain(`1,"Card A","G",10,2,"item"`);
+    expect(inventoryCsv).toContain('ID,Name,Regulation,Total Owned,Type');
+    expect(inventoryCsv).toContain(`1,"Card A","G",12,"item"`);
     expect(decksCsv).toContain('ID,Name,Description');
     expect(decksCsv).toContain(`1,"Deck 1","Desc 1"`);
     expect(deckCardsCsv).toContain('Deck ID,Card ID,Quantity');
@@ -83,12 +83,11 @@ describe('Reconstruction Integration Test', () => {
     expect(restoreRes.body.message).toContain('restored');
 
     // 5. Verify Reconstruction
-    const restoredCards = db.prepare('SELECT * FROM cards ORDER BY id ASC').all() as { id: number; name: string; available: number; inDeck: number; type: string }[];
+    const restoredCards = db.prepare('SELECT * FROM cards ORDER BY id ASC').all() as { id: number; name: string; total_owned: number; type: string }[];
     expect(restoredCards).toHaveLength(2);
     expect(restoredCards[0].name).toBe('Card A');
     expect(restoredCards[0].id).toBe(1);
-    expect(restoredCards[0].available).toBe(10);
-    expect(restoredCards[0].inDeck).toBe(2);
+    expect(restoredCards[0].total_owned).toBe(12);
     expect(restoredCards[0].type).toBe('item');
 
     const restoredDecks = db.prepare('SELECT * FROM decks ORDER BY id ASC').all() as { id: number; name: string; description: string }[];

@@ -85,6 +85,33 @@
   flex: 1;
 }
 
+.name-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-OK { background: #4caf50; }
+.dot-Shared { background: #ff9800; }
+.dot-Missing { background: #f44336; }
+
+.status-border-Shared { 
+  border-left: 3px solid #ffcc80; 
+  padding-left: 0.5rem !important;
+}
+
+.status-border-Missing { 
+  border-left: 3px solid #ef9a9a; 
+  padding-left: 0.5rem !important;
+}
+
 .card-name {
   font-weight: 500;
   color: #2c3e50;

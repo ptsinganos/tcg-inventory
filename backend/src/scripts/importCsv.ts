@@ -8,8 +8,8 @@ import { TransactionService } from '../services/TransactionService.js';
 
 export const importCardsFromFiles = (dbInstance = db, resetInDeck = false) => {
   const insertStmt = dbInstance.prepare(`
-    INSERT INTO cards (name, regulation, available, inDeck, type)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT INTO cards (name, regulation, total_owned, type)
+    VALUES (?, ?, ?, ?)
   `);
 
   let totalImported = 0;
@@ -30,13 +30,14 @@ export const importCardsFromFiles = (dbInstance = db, resetInDeck = false) => {
 
     records.forEach((record: any) => {
       const available = parseInt(record.Available) || 0;
-      // If resetting, ignore In deck column from CSV and assume Available is Total
       const inDeck = resetInDeck ? 0 : (parseInt(record['In deck']) || 0);
-      const result = insertStmt.run(record.Name, record.Regulation || 'G', available, inDeck, file.type);
+      const totalOwned = parseInt(record['Total Owned']) || (available + inDeck);
+
+      const result = insertStmt.run(record.Name, record.Regulation || 'G', totalOwned, file.type);
       const cardId = result.lastInsertRowid as number;
       
-      if (available > 0) {
-        TransactionService.logTransaction(cardId, available, `CSV Import from ${file.name}`, 'inventory', dbInstance);
+      if (totalOwned > 0) {
+        TransactionService.logTransaction(cardId, totalOwned, `CSV Import from ${file.name}`, 'inventory', dbInstance);
       }
     });
 
@@ -92,9 +93,9 @@ export const replaceInventory = (dbInstance = db) => {
     for (const assignment of deckAssignments) {
       // Find the new card ID
       const newCard = dbInstance.prepare(`
-        SELECT id, available FROM cards 
+        SELECT id, total_owned FROM cards 
         WHERE name = ? AND regulation = ?
-      `).get(assignment.name, assignment.regulation) as { id: number, available: number } | undefined;
+      `).get(assignment.name, assignment.regulation) as { id: number, total_owned: number } | undefined;
 
       if (newCard) {
         // Re-link
@@ -102,22 +103,6 @@ export const replaceInventory = (dbInstance = db) => {
           INSERT INTO deck_cards (deck_id, card_id, quantity)
           VALUES (?, ?, ?)
         `).run(assignment.deck_id, newCard.id, assignment.quantity);
-
-        // Update card counts: move from available to inDeck
-        // We assume the CSV 'Available' was the TOTAL owned if it's a fresh export,
-        // but our current CSVs have separate 'Available' and 'In deck' (usually 0).
-        // To be safe and "dependency-aware", we'll check if we have enough.
-        
-        // If the CSV already had 'In deck', we might be double counting if we just add.
-        // But our importCardsFromFiles already sets inDeck from CSV.
-        // For a clean "Replace", we probably want the CSV to represent the TOTAL.
-        
-        // Let's adjust counts: available -= quantity, inDeck += quantity
-        dbInstance.prepare(`
-          UPDATE cards 
-          SET available = available - ?, inDeck = inDeck + ? 
-          WHERE id = ?
-        `).run(assignment.quantity, assignment.quantity, newCard.id);
 
         reLinkedCount++;
       } else {

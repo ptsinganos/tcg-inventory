@@ -132,9 +132,9 @@ export const tools = [
           name: { type: 'string', description: 'Name of the card' },
           type: { type: 'string', enum: ['supporter', 'item', 'stadium', 'energy', 'tool'], description: 'Card type' },
           regulation: { type: 'string', description: 'Regulation mark' },
-          available: { type: 'number', description: 'Initial quantity available' },
+          total_owned: { type: 'number', description: 'Initial quantity owned' },
         },
-        required: ['name', 'type', 'available'],
+        required: ['name', 'type', 'total_owned'],
       },
     },
   },
@@ -147,8 +147,8 @@ export const tools = [
         type: 'object',
         properties: {
           id: { type: 'number', description: 'The ID of the card' },
-          available: { type: 'number', description: 'New total quantity available' },
-          change: { type: 'number', description: 'Relative change in quantity (e.g., 1 to increase, -1 to decrease). Use either available OR change.' },
+          total_owned: { type: 'number', description: 'New total quantity owned' },
+          change: { type: 'number', description: 'Relative change in quantity (e.g., 1 to increase, -1 to decrease). Use either total_owned OR change.' },
         },
         required: ['id'],
       },
@@ -158,7 +158,7 @@ export const tools = [
     type: 'function',
     function: {
       name: 'delete_deck',
-      description: 'Delete a deck and return all its cards to the inventory.',
+      description: 'Delete a deck.',
       parameters: {
         type: 'object',
         properties: {

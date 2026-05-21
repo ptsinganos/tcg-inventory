@@ -10,8 +10,7 @@ export const schema = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     regulation TEXT,
-    available INTEGER DEFAULT 0,
-    inDeck INTEGER DEFAULT 0,
+    total_owned INTEGER DEFAULT 0,
     type TEXT NOT NULL
   );
 
@@ -41,31 +40,104 @@ export const schema = `
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (card_id) REFERENCES cards(id)
   );
+
+  CREATE VIEW IF NOT EXISTS card_usage AS
+  SELECT 
+      card_id,
+      MAX(quantity) as max_needed,
+      SUM(quantity) as cumulative_needed
+  FROM deck_cards
+  GROUP BY card_id;
 `;
 
 export const initDb = (dbInstance = db) => {
   dbInstance.exec(schema);
-  // Migration: add type column if it doesn't exist
+  
+  // Migration: add type column if it doesn't exist (Legacy)
   try {
     dbInstance.prepare("ALTER TABLE transaction_logs ADD COLUMN type TEXT DEFAULT 'inventory'").run();
   } catch (e) {
     // Column already exists
   }
+
+  // Phase 1 Migration: Add total_owned to cards
+  const cardCols = dbInstance.prepare("PRAGMA table_info(cards)").all() as any[];
+  const hasTotalOwned = cardCols.some(c => c.name === 'total_owned');
+  
+  if (!hasTotalOwned) {
+    try {
+      dbInstance.prepare("ALTER TABLE cards ADD COLUMN total_owned INTEGER DEFAULT 0").run();
+      // Consolidate available + inDeck into total_owned if they exist
+      const hasAvailable = cardCols.some(c => c.name === 'available');
+      const hasInDeck = cardCols.some(c => c.name === 'inDeck');
+      if (hasAvailable && hasInDeck) {
+        dbInstance.prepare("UPDATE cards SET total_owned = available + inDeck").run();
+      } else if (hasAvailable) {
+        dbInstance.prepare("UPDATE cards SET total_owned = available").run();
+      }
+      console.log('Database Migration: Successfully consolidated available/inDeck into total_owned');
+    } catch (e) {
+      console.error('Database Migration Error:', e);
+    }
+  }
+
+  // Phase 4 Migration: Remove available and inDeck
+  if (cardCols.some(c => c.name === 'available')) {
+    try {
+      dbInstance.prepare("ALTER TABLE cards DROP COLUMN available").run();
+      console.log('Database Migration: Dropped available column');
+    } catch (e) {
+      console.error('Failed to drop available column (might be handled by schema recreation if old SQLite):', e);
+    }
+  }
+  if (cardCols.some(c => c.name === 'inDeck')) {
+    try {
+      dbInstance.prepare("ALTER TABLE cards DROP COLUMN inDeck").run();
+      console.log('Database Migration: Dropped inDeck column');
+    } catch (e) {
+      console.error('Failed to drop inDeck column:', e);
+    }
+  }
+
+  // Re-create view to ensure it's up to date if schema changed
+  dbInstance.exec(`
+    DROP VIEW IF EXISTS card_usage;
+    CREATE VIEW card_usage AS
+    SELECT 
+        card_id,
+        MAX(quantity) as max_needed,
+        SUM(quantity) as cumulative_needed
+    FROM deck_cards
+    GROUP BY card_id;
+  `);
 };
 
 export const getCards = (filters: { type?: string, regulation?: string, name?: string, limit?: number, offset?: number }, dbInstance = db) => {
-  let query = 'SELECT * FROM cards WHERE 1=1';
+  let query = `
+    SELECT 
+      c.*,
+      IFNULL(u.max_needed, 0) as max_needed,
+      IFNULL(u.cumulative_needed, 0) as cumulative_needed,
+      CASE 
+        WHEN c.total_owned >= IFNULL(u.cumulative_needed, 0) THEN 'OK'
+        WHEN c.total_owned >= IFNULL(u.max_needed, 0) THEN 'Shared'
+        ELSE 'Missing'
+      END as pool_status
+    FROM cards c
+    LEFT JOIN card_usage u ON c.id = u.card_id
+    WHERE 1=1
+  `;
   const params: (string | number)[] = [];
   if (filters.type) {
-    query += ' AND type = ?';
+    query += ' AND c.type = ?';
     params.push(filters.type);
   }
   if (filters.regulation) {
-    query += ' AND regulation = ?';
+    query += ' AND c.regulation = ?';
     params.push(filters.regulation);
   }
   if (filters.name) {
-    query += ' AND name LIKE ?';
+    query += ' AND c.name LIKE ?';
     params.push(`%${filters.name}%`);
   }
   
@@ -81,26 +153,27 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
   return dbInstance.prepare(query).all(...params) as Card[];
 };
 
-export const createCard = (card: { name: string, type: string, regulation?: string, available: number }, dbInstance = db) => {
+export const createCard = (card: { name: string, type: string, regulation?: string, total_owned?: number }, dbInstance = db) => {
+  const total = card.total_owned ?? 0;
   const stmt = dbInstance.prepare(`
-    INSERT INTO cards (name, type, regulation, available, inDeck)
-    VALUES (?, ?, ?, ?, 0)
+    INSERT INTO cards (name, type, regulation, total_owned)
+    VALUES (?, ?, ?, ?)
   `);
-  const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
+  const result = stmt.run(card.name, card.type, card.regulation || 'G', total);
   const cardId = result.lastInsertRowid as number;
   
-  TransactionService.logTransaction(cardId, card.available, `Initial creation: ${card.name}`, 'inventory', dbInstance);
+  TransactionService.logTransaction(cardId, total, `Initial creation: ${card.name}`, 'inventory', dbInstance);
   
   return cardId;
 };
 
-export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, available: number, change: number }>, dbInstance = db) => {
+export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, total_owned: number, change: number }>, dbInstance = db) => {
   const current = dbInstance.prepare('SELECT * FROM cards WHERE id = ?').get(id) as Card | undefined;
   if (!current) throw new Error(`Card with ID ${id} not found`);
 
   // Handle relative change if provided
   if (updates.change !== undefined) {
-    updates.available = current.available + updates.change;
+    updates.total_owned = (current.total_owned || 0) + updates.change;
     delete updates.change;
   }
 
@@ -113,8 +186,8 @@ export const updateCard = (id: number, updates: Partial<{ name: string, type: st
   const stmt = dbInstance.prepare(`UPDATE cards SET ${fields} WHERE id = ?`);
   stmt.run(...values, id);
 
-  if (updates.available !== undefined) {
-    const diff = updates.available - current.available;
+  if (updates.total_owned !== undefined) {
+    const diff = updates.total_owned - (current.total_owned || 0);
     if (diff !== 0) {
       TransactionService.logTransaction(id, diff, `Update for ${current.name} (ID: ${id})`, 'inventory', dbInstance);
     }

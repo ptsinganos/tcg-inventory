@@ -25,8 +25,7 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         regulation TEXT,
-        available INTEGER DEFAULT 0,
-        inDeck INTEGER DEFAULT 0,
+        total_owned INTEGER DEFAULT 0,
         type TEXT NOT NULL
       );
 
@@ -56,6 +55,14 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
         timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (card_id) REFERENCES cards(id)
       );
+
+      CREATE VIEW IF NOT EXISTS card_usage AS
+      SELECT 
+          card_id,
+          MAX(quantity) as max_needed,
+          SUM(quantity) as cumulative_needed
+      FROM deck_cards
+      GROUP BY card_id;
     `);
 
     return {
@@ -78,8 +85,8 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
         return db.prepare(query).all(...params);
       },
       createCard: (card: any) => {
-        const stmt = db.prepare('INSERT INTO cards (name, type, regulation, available) VALUES (?, ?, ?, ?)');
-        const result = stmt.run(card.name, card.type, card.regulation || 'G', card.available);
+        const stmt = db.prepare('INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)');
+        const result = stmt.run(card.name, card.type, card.regulation || 'G', card.total_owned);
         return result.lastInsertRowid;
       },
       updateCard: (id: number, updates: any) => {
@@ -89,6 +96,49 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
         db.prepare(`UPDATE cards SET ${fields} WHERE id = ?`).run(...values, id);
       },
       initDb: vi.fn()
+    };
+  });
+
+  // Also mock DeckService to use the same in-memory DB
+  vi.mock('./DeckService.js', async () => {
+    const dbModule = (await import('../db/database.js')) as any;
+    const db = dbModule.default;
+    
+    return {
+      DeckService: {
+        getAllDecks: () => db.prepare('SELECT * FROM decks').all(),
+        getDeckById: (id: number) => {
+          const deck = db.prepare('SELECT * FROM decks WHERE id = ?').get(id);
+          if (!deck) return null;
+          const cards = db.prepare('SELECT * FROM deck_cards WHERE deck_id = ?').all(id);
+          return { ...deck, cards };
+        },
+        createDeck: (name: string, description?: string) => {
+          const stmt = db.prepare('INSERT INTO decks (name, description) VALUES (?, ?)');
+          const result = stmt.run(name, description);
+          return result.lastInsertRowid;
+        },
+        addCardToDeck: (deckId: number, cardId: number, quantity: number) => {
+          db.prepare(`
+            INSERT INTO deck_cards (deck_id, card_id, quantity) 
+            VALUES (?, ?, ?)
+            ON CONFLICT(deck_id, card_id) DO UPDATE SET quantity = quantity + ?
+          `).run(deckId, cardId, quantity, quantity);
+        },
+        removeCardFromDeck: (deckId: number, cardId: number, quantity: number) => {
+          const current = db.prepare('SELECT quantity FROM deck_cards WHERE deck_id = ? AND card_id = ?').get(deckId, cardId) as any;
+          if (!current) return;
+          if (current.quantity <= quantity) {
+            db.prepare('DELETE FROM deck_cards WHERE deck_id = ? AND card_id = ?').run(deckId, cardId);
+          } else {
+            db.prepare('UPDATE deck_cards SET quantity = quantity - ? WHERE deck_id = ? AND card_id = ?').run(quantity, deckId, cardId);
+          }
+        },
+        deleteDeck: (id: number) => {
+          db.prepare('DELETE FROM deck_cards WHERE deck_id = ?').run(id);
+          db.prepare('DELETE FROM decks WHERE id = ?').run(id);
+        }
+      }
     };
   });
 
@@ -103,7 +153,7 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
     db.prepare('DELETE FROM cards').run();
 
     // Seed basic data
-    db.prepare("INSERT INTO cards (id, name, type, regulation, available) VALUES (1, 'Professor Turo', 'supporter', 'G', 4)").run();
+    db.prepare("INSERT INTO cards (id, name, type, regulation, total_owned) VALUES (1, 'Professor Turo', 'supporter', 'G', 4)").run();
     db.prepare("INSERT INTO decks (id, name) VALUES (1, 'Future Box')").run();
   });
 
@@ -120,7 +170,7 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
     
     const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get();
     expect(card).toBeDefined();
-    expect(card.available).toBe(3);
+    expect(card.total_owned).toBe(3);
     expect(card.type).toBe('supporter');
   }, 30000);
 
@@ -132,9 +182,14 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
   }, 30000);
 
   it('should add a card to a deck via live LLM (multi-step)', async () => {
+    // Verify deck exists before interaction
+    const deck = db.prepare("SELECT * FROM decks WHERE name = 'Future Box'").get();
+    expect(deck).toBeDefined();
+    
     // This requires the LLM to search for the card ID first (or at least handle the add if it feels confident)
     // The AgentService system prompt instructs it to search if IDs are unknown.
-    await AgentService.chat([{ role: 'user', content: "Add 2 copies of 'Professor Turo' to my 'Future Box' deck." }]);
+    const result = await AgentService.chat([{ role: 'user', content: "Add 2 copies of 'Professor Turo' to my 'Future Box' deck." }]);
+    console.log('Result from AgentService: ', result);
     
     const deckCard = db.prepare(`
       SELECT dc.* FROM deck_cards dc 

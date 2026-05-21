@@ -10,8 +10,7 @@ const router = Router();
 router.get('/inventory', (req, res) => {
   const summary = db.prepare(`
     SELECT 
-      SUM(available) as totalAvailable,
-      SUM(inDeck) as totalInDecks,
+      SUM(total_owned) as totalOwned,
       COUNT(*) as uniqueCards
     FROM cards
   `).get();
@@ -22,8 +21,7 @@ interface Card {
   id: number;
   name: string;
   regulation: string;
-  available: number;
-  inDeck: number;
+  total_owned: number;
   type: string;
 }
 
@@ -31,9 +29,9 @@ router.get('/inventory/export', (req, res) => {
   try {
     const cards = db.prepare('SELECT * FROM cards').all() as Card[];
     // Simple CSV conversion
-    const headers = ['ID', 'Name', 'Regulation', 'Available', 'In deck', 'Type'];
+    const headers = ['ID', 'Name', 'Regulation', 'Total Owned', 'Type'];
     const rows = cards.map((c) => 
-      [c.id, `"${c.name}"`, `"${c.regulation}"`, c.available, c.inDeck, `"${c.type}"`].join(',')
+      [c.id, `"${c.name}"`, `"${c.regulation}"`, c.total_owned, `"${c.type}"`].join(',')
     );
     const csv = [headers.join(','), ...rows].join('\n');
     
@@ -66,18 +64,21 @@ router.post('/inventory/restore', (req, res) => {
       db.prepare("DELETE FROM sqlite_sequence WHERE name='decks'").run();
 
       // 2. Restore Cards
-      const cardRecords = parse(inventoryCsv, { columns: true, skip_empty_lines: true, trim: true }) as InventoryCsvRecord[];
+      const cardRecords = parse(inventoryCsv, { columns: true, skip_empty_lines: true, trim: true }) as any[];
       const insertCard = db.prepare(`
-        INSERT INTO cards (id, name, regulation, available, inDeck, type)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO cards (id, name, regulation, total_owned, type)
+        VALUES (?, ?, ?, ?, ?)
       `);
       for (const r of cardRecords) {
+        const available = parseInt(r.Available || '0');
+        const inDeck = parseInt(r['In deck'] || '0');
+        const totalOwned = parseInt(r['Total Owned'] || String(available + inDeck));
+
         insertCard.run(
           parseInt(r.ID), 
           r.Name, 
           r.Regulation, 
-          parseInt(r.Available), 
-          parseInt(r['In deck']), 
+          totalOwned,
           r.Type
         );
       }

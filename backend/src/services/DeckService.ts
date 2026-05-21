@@ -27,9 +27,19 @@ export class DeckService {
     if (!deck) return null;
     
     const cards = db.prepare(`
-      SELECT c.*, dc.quantity 
+      SELECT 
+        c.*, 
+        dc.quantity,
+        IFNULL(u.max_needed, 0) as max_needed,
+        IFNULL(u.cumulative_needed, 0) as cumulative_needed,
+        CASE 
+          WHEN c.total_owned >= IFNULL(u.cumulative_needed, 0) THEN 'OK'
+          WHEN c.total_owned >= IFNULL(u.max_needed, 0) THEN 'Shared'
+          ELSE 'Missing'
+        END as pool_status
       FROM cards c 
       JOIN deck_cards dc ON c.id = dc.card_id 
+      LEFT JOIN card_usage u ON c.id = u.card_id
       WHERE dc.deck_id = ?
     `).all(id) as DeckCard[];
     
@@ -59,9 +69,8 @@ export class DeckService {
   }
 
   static addCardToDeck(deckId: number, cardId: number, quantity: number) {
-    const card = db.prepare('SELECT name, type, available, inDeck FROM cards WHERE id = ?').get(cardId) as Card | undefined;
+    const card = db.prepare('SELECT name, type FROM cards WHERE id = ?').get(cardId) as Card | undefined;
     if (!card) throw new Error('Card not found');
-    if (card.available < quantity) throw new Error('Not enough cards available in inventory');
 
     const deck = this.getDeckById(deckId);
     if (!deck) throw new Error('Deck not found');
@@ -83,11 +92,6 @@ export class DeckService {
         VALUES (?, ?, ?)
         ON CONFLICT(deck_id, card_id) DO UPDATE SET quantity = quantity + ?
       `).run(deckId, cardId, quantity, quantity);
-
-      db.prepare('UPDATE cards SET available = available - ?, inDeck = inDeck + ? WHERE id = ?')
-        .run(quantity, quantity, cardId);
-
-      TransactionService.logTransaction(cardId, -quantity, `Added ${quantity} to deck "${deck.name}" (ID: ${deckId})`, 'deck');
     });
 
     transaction();
@@ -109,13 +113,6 @@ export class DeckService {
       } else {
         db.prepare('UPDATE deck_cards SET quantity = quantity - ? WHERE deck_id = ? AND card_id = ?').run(quantity, deckId, cardId);
       }
-
-      // Update card counts
-      db.prepare('UPDATE cards SET available = available + ?, inDeck = inDeck - ? WHERE id = ?')
-        .run(quantity, quantity, cardId);
-
-      // Log transaction
-      TransactionService.logTransaction(cardId, quantity, `Removed ${quantity} from deck "${deck.name}" (ID: ${deckId})`, 'deck');
     });
 
     transaction();

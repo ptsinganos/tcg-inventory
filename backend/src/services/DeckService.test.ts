@@ -8,6 +8,7 @@ const testSchema = `
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     regulation TEXT,
+    total_owned INTEGER DEFAULT 0,
     available INTEGER DEFAULT 0,
     inDeck INTEGER DEFAULT 0,
     type TEXT NOT NULL
@@ -36,6 +37,13 @@ const testSchema = `
     timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (card_id) REFERENCES cards(id)
   );
+  CREATE VIEW IF NOT EXISTS card_usage AS
+  SELECT 
+      card_id,
+      MAX(quantity) as max_needed,
+      SUM(quantity) as cumulative_needed
+  FROM deck_cards
+  GROUP BY card_id;
 `;
 
 // Mock the database for tests
@@ -63,12 +71,12 @@ describe('DeckService', () => {
     db.prepare('DELETE FROM cards').run();
 
     // Add some test cards
-    db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
-      .run(1, 'Pikachu', 'item', 10, 0);
-    db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
-      .run(2, 'Charizard', 'item', 2, 0);
-    db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
-      .run(3, 'Fire Energy', 'energy', 100, 0);
+    db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(1, 'Pikachu', 'item', 10, 10, 0);
+    db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(2, 'Charizard', 'item', 2, 2, 0);
+    db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(3, 'Fire Energy', 'energy', 100, 100, 0);
   });
 
   it('should create a deck', () => {
@@ -78,24 +86,29 @@ describe('DeckService', () => {
     expect(deck?.name).toBe('My Deck');
   });
 
-  it('should add a card to a deck and update counts', () => {
+  it('should add a card to a deck without updating inventory counts', () => {
     const deckId = DeckService.createDeck('My Deck') as number;
     DeckService.addCardToDeck(deckId, 1, 3);
 
-    const card = db.prepare('SELECT available, inDeck FROM cards WHERE id = 1').get() as { available: number; inDeck: number };
-    expect(card.available).toBe(7);
-    expect(card.inDeck).toBe(3);
+    const card = db.prepare('SELECT available, inDeck, total_owned FROM cards WHERE id = 1').get() as { available: number; inDeck: number; total_owned: number };
+    // Counts should remain unchanged in the Shared Resource Pool model
+    expect(card.available).toBe(10);
+    expect(card.inDeck).toBe(0);
+    expect(card.total_owned).toBe(10);
 
     const deck = DeckService.getDeckById(deckId);
     expect(deck?.cards).toHaveLength(1);
     expect(deck?.cards[0].quantity).toBe(3);
   });
 
-  it('should fail if not enough cards available', () => {
+  it('should NOT fail even if not enough cards available (Shared Resource Pool model)', () => {
     const deckId = DeckService.createDeck('My Deck') as number;
-    expect(() => {
-      DeckService.addCardToDeck(deckId, 2, 5);
-    }).toThrow('Not enough cards available in inventory');
+    // Should succeed now even if quantity > available
+    DeckService.addCardToDeck(deckId, 2, 3);
+    
+    const deck = DeckService.getDeckById(deckId);
+    expect(deck?.cards).toHaveLength(1);
+    expect(deck?.cards[0].quantity).toBe(3);
   });
 
   it('should enforce max 4 copies for all cards (including special energies)', () => {
@@ -120,8 +133,8 @@ describe('DeckService', () => {
     // Add 15 different cards (4 copies each) to reach 60
     for (let i = 1; i <= 15; i++) {
       const id = i + 10; // Use IDs that won't clash
-      db.prepare('INSERT INTO cards (id, name, type, available, inDeck) VALUES (?, ?, ?, ?, ?)')
-        .run(id, `Card ${i}`, 'item', 4, 0);
+      db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, `Card ${i}`, 'item', 4, 4, 0);
       DeckService.addCardToDeck(deckId, id, 4);
     }
 
@@ -131,13 +144,11 @@ describe('DeckService', () => {
     }).toThrow('Deck cannot exceed 60 cards');
   });
 
-  it('should log transactions', () => {
+  it('should NOT log transactions for deck operations', () => {
     const deckId = DeckService.createDeck('My Deck') as number;
     DeckService.addCardToDeck(deckId, 1, 1);
 
-    const logs = db.prepare('SELECT * FROM transaction_logs').all() as { card_id: number; change: number }[];
-    expect(logs).toHaveLength(1);
-    expect(logs[0].card_id).toBe(1);
-    expect(logs[0].change).toBe(-1);
+    const logs = db.prepare('SELECT * FROM transaction_logs').all();
+    expect(logs).toHaveLength(0);
   });
 });

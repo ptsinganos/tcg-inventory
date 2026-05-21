@@ -97,6 +97,7 @@ OPERATIONAL RULES:
    - Use 'update_card' with negative 'change' to remove from inventory.
    - Use 'remove_from_deck' to remove from a deck.
    - All ID-based tools require verified IDs from previous steps.
+7. INVENTORY VS DECKS: 'total_owned' in 'cards' is your total physical pool. Adding a card to a deck DOES NOT decrease 'total_owned'. The system calculates sufficiency automatically based on 'total_owned' and deck assignments. Do NOT attempt to manually 'sync' inventory when managing decks.
 
 AVAILABLE TOOLS (JSON Schema):
 ${JSON.stringify(tools, null, 2)}
@@ -135,17 +136,18 @@ Do NOT use markdown code blocks for tool calls. If a task is complete, respond w
 
     if (toolCalls.length > 0) {
       // Check for exact duplicate tool calls to prevent infinite loops
+      // We only flag a loop if the SAME tool call is issued twice in a row without any intervening tool calls of a different type
       const previousAiMessages = state.messages.filter(m => m instanceof AIMessage) as AIMessage[];
-      const isDuplicate = toolCalls.every(tc => 
-        previousAiMessages.some(prev => 
-          prev.tool_calls?.some(prevTc => 
-            prevTc.name === tc.name && 
-            JSON.stringify(prevTc.args) === JSON.stringify(tc.args)
-          )
+      const lastAiMessage = previousAiMessages[previousAiMessages.length - 1];
+      
+      const isLoop = lastAiMessage && toolCalls.every(tc => 
+        lastAiMessage.tool_calls?.some(prevTc => 
+          prevTc.name === tc.name && 
+          JSON.stringify(prevTc.args) === JSON.stringify(tc.args)
         )
       );
 
-      if (isDuplicate) {
+      if (isLoop) {
         return {
           nextStep: "responder"
         };

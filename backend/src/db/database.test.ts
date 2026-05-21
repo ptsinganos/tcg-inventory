@@ -33,9 +33,34 @@ describe('Database Initialization', () => {
     expect(columnNames).toContain('id');
     expect(columnNames).toContain('name');
     expect(columnNames).toContain('regulation');
-    expect(columnNames).toContain('available');
-    expect(columnNames).toContain('inDeck');
+    expect(columnNames).toContain('total_owned');
+    expect(columnNames).not.toContain('available');
+    expect(columnNames).not.toContain('inDeck');
     expect(columnNames).toContain('type');
+  });
+
+  it('should migrate data from available/inDeck to total_owned and drop them', () => {
+    // Create a database with old schema manually
+    const testDb = new Database(':memory:');
+    testDb.exec(`
+      CREATE TABLE cards (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        available INTEGER DEFAULT 0,
+        inDeck INTEGER DEFAULT 0,
+        type TEXT NOT NULL
+      )
+    `);
+    
+    testDb.prepare("INSERT INTO cards (name, available, inDeck, type) VALUES ('Mew', 2, 3, 'item')").run();
+    
+    // Run initDb which should trigger migration
+    initDb(testDb);
+    
+    const mew = testDb.prepare("SELECT * FROM cards WHERE name = 'Mew'").get() as any;
+    expect(mew.total_owned).toBe(5); // 2 + 3
+    expect(mew.available).toBeUndefined();
+    expect(mew.inDeck).toBeUndefined();
   });
 });
 
@@ -48,12 +73,12 @@ describe('Database Operations', () => {
   });
 
   it('should create a card and log the transaction', () => {
-    const cardId = createCard({ name: 'Pikachu', type: 'item', regulation: 'G', available: 5 }, db);
+    const cardId = createCard({ name: 'Pikachu', type: 'item', regulation: 'G', total_owned: 5 }, db);
     expect(cardId).toBe(1);
 
     const card = db.prepare('SELECT * FROM cards WHERE id = 1').get();
     expect(card.name).toBe('Pikachu');
-    expect(card.available).toBe(5);
+    expect(card.total_owned).toBe(5);
 
     const log = db.prepare('SELECT * FROM transaction_logs WHERE card_id = 1').get();
     expect(log).toBeDefined();
@@ -62,12 +87,12 @@ describe('Database Operations', () => {
   });
 
   it('should update a card and log the transaction for quantity changes', () => {
-    const cardId = createCard({ name: 'Pikachu', type: 'item', regulation: 'G', available: 5 }, db);
+    const cardId = createCard({ name: 'Pikachu', type: 'item', regulation: 'G', total_owned: 5 }, db);
     
-    updateCard(Number(cardId), { available: 10 }, db);
+    updateCard(Number(cardId), { total_owned: 10 }, db);
     
     const card = db.prepare('SELECT * FROM cards WHERE id = 1').get();
-    expect(card.available).toBe(10);
+    expect(card.total_owned).toBe(10);
 
     const logs = db.prepare('SELECT * FROM transaction_logs WHERE card_id = 1 ORDER BY id DESC').all();
     expect(logs).toHaveLength(2);
