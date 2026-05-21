@@ -20,6 +20,31 @@ This guide provides technical details for engineers looking to maintain or exten
 - **CSS**: Use BEM-like naming conventions for Vanilla CSS to avoid global namespace collisions.
 - **Components**: Prefer functional components and ensure they are focused on a single responsibility.
 
+## AI Architecture & LangGraph
+
+The assistant uses **LangGraph** to manage complex, multi-step reasoning. The implementation is located in `backend/src/services/AgentService.ts`.
+
+### State Management
+The agent state is defined using `Annotation.Root`. This is functionally equivalent to Python's `TypedDict` + `Annotated` pattern.
+- **`messages`**: Uses a `reducer` to append new messages to the history.
+- **`nextStep`**: A control variable used by conditional edges to route between nodes.
+- **`mutationOccurred`**: A custom flag that tracks if any tool execution modified the database (used by the frontend to trigger UI refreshes).
+
+### Planner-Executor-Responder Pattern
+While LangGraph provides prebuilt utilities like `ToolNode` and `toolsCondition`, this project uses a custom **Planner-Executor-Responder** pattern for several reasons:
+
+1.  **Model Flexibility**: Many open-source models (like Qwen via vLLM) do not perfectly adhere to the OpenAI Tool Calling specification. The custom `planner` node uses a robust XML-based parser (`AiParser`) to extract tool calls from natural language output.
+2.  **Explicit Control**: This pattern allows for explicit "planning" steps where the model can reason about a multi-step task before executing it.
+3.  **Custom Logic**: It facilitates tracking project-specific state like the `mutationOccurred` flag and implementing custom loop detection to prevent infinite tool-call cycles.
+
+#### Comparison with Standard Implementation
+If using a model with native, high-quality tool calling (like GPT-4o), the graph could be simplified to:
+- **`agent` node**: Using `model.bindTools(tools)`.
+- **`tools` node**: Using the prebuilt `ToolNode(tools)`.
+- **`toolsCondition`**: Using the prebuilt conditional edge.
+
+However, the current architecture ensures compatibility across a wider range of local and remote LLM providers.
+
 ## How to Add a New AI Tool
 
 1. **Define the Tool**: Add the tool definition (JSON schema) to `backend/src/services/toolDefinitions.ts`.
