@@ -58,7 +58,12 @@ Basic Water Energy,G,5`;
     importCards(db);
 
     // Verify data in the database
-    const cards = db.prepare("SELECT * FROM cards WHERE type = 'energy'").all() as { name: string; regulation: string; total_owned: number }[];
+    const cards = db.prepare(`
+      SELECT c.*, ct.name as type 
+      FROM cards c 
+      JOIN card_types ct ON c.type_id = ct.id 
+      WHERE ct.name = 'energy'
+    `).all() as { name: string; regulation: string; total_owned: number }[];
     expect(cards).toHaveLength(2);
     
     expect(cards[0].name).toBe('Basic Fire Energy');

@@ -3,6 +3,21 @@ import db from '../db/database.js';
 
 const router = Router();
 
+router.get('/export', (req, res) => {
+  try {
+    const cardTypes = db.prepare("SELECT * FROM card_types ORDER BY id ASC").all() as { id: number, name: string }[];
+    const headers = ['ID', 'Name'];
+    const rows = cardTypes.map(t => [t.id, `"${t.name}"`].join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=card_types_export.csv');
+    res.send(csv);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 router.get('/', (req, res) => {
   const cardTypes = db.prepare("SELECT * FROM card_types ORDER BY name").all();
   res.json(cardTypes);

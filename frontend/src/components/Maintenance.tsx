@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { importInventoryApi, exportInventoryApi, exportDeckMetadataApi, exportDeckCardsApi, restoreBackupApi } from '../services/api';
+import { importInventoryApi, exportInventoryApi, exportDeckMetadataApi, exportDeckCardsApi, exportCardTypesApi, restoreBackupApi } from '../services/api';
 import './Maintenance.css';
 
 const Maintenance: React.FC = () => {
@@ -10,6 +10,7 @@ const Maintenance: React.FC = () => {
   const inventoryFileRef = useRef<HTMLInputElement>(null);
   const decksFileRef = useRef<HTMLInputElement>(null);
   const deckCardsFileRef = useRef<HTMLInputElement>(null);
+  const cardTypesFileRef = useRef<HTMLInputElement>(null);
 
   const importMutation = useMutation({
     mutationFn: (mode: 'replace' | 'reset') => importInventoryApi(mode),
@@ -26,15 +27,17 @@ const Maintenance: React.FC = () => {
     exportInventoryApi();
     setTimeout(() => exportDeckMetadataApi(), 500);
     setTimeout(() => exportDeckCardsApi(), 1000);
+    setTimeout(() => exportCardTypesApi(), 1500);
   };
 
   const handleRestore = async () => {
     const invFile = inventoryFileRef.current?.files?.[0];
     const deckFile = decksFileRef.current?.files?.[0];
     const mappingFile = deckCardsFileRef.current?.files?.[0];
+    const typesFile = cardTypesFileRef.current?.files?.[0];
 
     if (!invFile || !deckFile || !mappingFile) {
-      alert('Please select all three backup files (Inventory, Decks, and Mappings).');
+      alert('Please select the 3 main backup files (Inventory, Decks, and Mappings). Card Types is optional but recommended.');
       return;
     }
 
@@ -53,13 +56,14 @@ const Maintenance: React.FC = () => {
         });
       };
 
-      const [inventoryCsv, decksCsv, deckCardsCsv] = await Promise.all([
+      const [inventoryCsv, decksCsv, deckCardsCsv, cardTypesCsv] = await Promise.all([
         readAsText(invFile),
         readAsText(deckFile),
-        readAsText(mappingFile)
+        readAsText(mappingFile),
+        typesFile ? readAsText(typesFile) : Promise.resolve(undefined)
       ]);
 
-      const result = await restoreBackupApi(inventoryCsv, decksCsv, deckCardsCsv);
+      const result = await restoreBackupApi(inventoryCsv, decksCsv, deckCardsCsv, cardTypesCsv);
       queryClient.invalidateQueries();
       alert(result.message || 'Restore successful');
       
@@ -67,6 +71,7 @@ const Maintenance: React.FC = () => {
       if (inventoryFileRef.current) inventoryFileRef.current.value = '';
       if (decksFileRef.current) decksFileRef.current.value = '';
       if (deckCardsFileRef.current) deckCardsFileRef.current.value = '';
+      if (cardTypesFileRef.current) cardTypesFileRef.current.value = '';
     } catch (error: any) {
       alert(`Restore failed: ${error.message}`);
     } finally {
@@ -97,13 +102,13 @@ const Maintenance: React.FC = () => {
         <div className="button-group">
           <div className="card-action">
             <h3>Export All (Backup)</h3>
-            <p>Download your entire inventory, decks, and card mappings as 3 separate CSV files.</p>
+            <p>Download your entire inventory, decks, card mappings, and card types as 4 separate CSV files.</p>
             <button className="btn-secondary" onClick={handleExport}>Export to CSVs</button>
           </div>
 
           <div className="card-action">
             <h3>Restore Backup</h3>
-            <p>Select the 3 CSV files exported previously to reconstruct the entire state.</p>
+            <p>Select the CSV files exported previously to reconstruct the entire state.</p>
             <div className="file-inputs">
               <div className="file-input-group">
                 <label htmlFor="inv-file">Inventory CSV</label>
@@ -116,6 +121,10 @@ const Maintenance: React.FC = () => {
               <div className="file-input-group">
                 <label htmlFor="map-file">Mappings CSV</label>
                 <input type="file" id="map-file" ref={deckCardsFileRef} accept=".csv" />
+              </div>
+              <div className="file-input-group">
+                <label htmlFor="type-file">Card Types CSV (Optional)</label>
+                <input type="file" id="type-file" ref={cardTypesFileRef} accept=".csv" />
               </div>
             </div>
             <button 

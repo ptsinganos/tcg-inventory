@@ -49,10 +49,10 @@ router.get('/inventory/export', (req, res) => {
 });
 
 router.post('/inventory/restore', (req, res) => {
-  const { inventoryCsv, decksCsv, deckCardsCsv } = req.body;
+  const { inventoryCsv, decksCsv, deckCardsCsv, cardTypesCsv } = req.body;
   
   if (!inventoryCsv || !decksCsv || !deckCardsCsv) {
-    return res.status(400).json({ error: 'All three CSV files (inventory, decks, deck_cards) are required for restore.' });
+    return res.status(400).json({ error: 'All three main CSV files (inventory, decks, deck_cards) are required for restore.' });
   }
 
   try {
@@ -62,10 +62,27 @@ router.post('/inventory/restore', (req, res) => {
       db.prepare('DELETE FROM deck_cards').run();
       db.prepare('DELETE FROM decks').run();
       db.prepare('DELETE FROM cards').run();
+      db.prepare('DELETE FROM card_types').run();
       
       // Reset sequences
       db.prepare("DELETE FROM sqlite_sequence WHERE name='cards'").run();
       db.prepare("DELETE FROM sqlite_sequence WHERE name='decks'").run();
+      db.prepare("DELETE FROM sqlite_sequence WHERE name='card_types'").run();
+
+      // 1b. Restore Card Types if provided
+      const typeMap = new Map<string, number>();
+      const insertType = db.prepare("INSERT INTO card_types (id, name) VALUES (?, ?)");
+      const insertTypeSimple = db.prepare("INSERT INTO card_types (name) VALUES (?)");
+
+      if (cardTypesCsv) {
+        const typeRecords = parse(cardTypesCsv, { columns: true, skip_empty_lines: true, trim: true }) as any[];
+        for (const r of typeRecords) {
+          const id = parseInt(r.ID);
+          const name = r.Name.toLowerCase();
+          insertType.run(id, name);
+          typeMap.set(name, id);
+        }
+      }
 
       // 2. Restore Cards
       const cardRecords = parse(inventoryCsv, { columns: true, skip_empty_lines: true, trim: true }) as any[];
@@ -74,12 +91,6 @@ router.post('/inventory/restore', (req, res) => {
         VALUES (?, ?, ?, ?, ?)
       `);
       
-      const typeMap = new Map<string, number>();
-      const types = db.prepare("SELECT * FROM card_types").all() as { id: number, name: string }[];
-      types.forEach(t => typeMap.set(t.name.toLowerCase(), t.id));
-
-      const insertType = db.prepare("INSERT INTO card_types (name) VALUES (?)");
-
       for (const r of cardRecords) {
         const available = parseInt(r.Available || '0');
         const inDeck = parseInt(r['In deck'] || '0');
@@ -87,7 +98,7 @@ router.post('/inventory/restore', (req, res) => {
 
         let typeId = typeMap.get(r.Type.toLowerCase());
         if (!typeId) {
-          const res = insertType.run(r.Type.toLowerCase());
+          const res = insertTypeSimple.run(r.Type.toLowerCase());
           typeId = res.lastInsertRowid as number;
           typeMap.set(r.Type.toLowerCase(), typeId);
         }

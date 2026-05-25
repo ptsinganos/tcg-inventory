@@ -18,10 +18,11 @@ describe('Dependency-aware Inventory Replacement', () => {
 
   it('should replace cards while preserving decks and re-linking', () => {
     // 1. Initial Setup: Create a card and a deck
+    const typeIdSupporter = (db.prepare("SELECT id FROM card_types WHERE name = 'supporter'").get() as any).id;
     const initialCardId = db.prepare(`
-      INSERT INTO cards (name, regulation, total_owned, type)
+      INSERT INTO cards (name, regulation, total_owned, type_id)
       VALUES (?, ?, ?, ?)
-    `).run('Professor Sada\'s Vitality', 'G', 4, 'supporter').lastInsertRowid;
+    `).run('Professor Sada\'s Vitality', 'G', 4, typeIdSupporter).lastInsertRowid;
 
     const deckId = db.prepare(`
       INSERT INTO decks (name, description)
@@ -71,10 +72,11 @@ Professor Sada's Vitality,G,10`;
 
   it('should handle missing cards during replacement', () => {
     // Initial Setup
+    const typeIdItem = (db.prepare("SELECT id FROM card_types WHERE name = 'item'").get() as any).id;
     const initialCardId = db.prepare(`
-      INSERT INTO cards (name, regulation, total_owned, type)
+      INSERT INTO cards (name, regulation, total_owned, type_id)
       VALUES (?, ?, ?, ?)
-    `).run('Old Card', 'F', 1, 'item').lastInsertRowid;
+    `).run('Old Card', 'F', 1, typeIdItem).lastInsertRowid;
 
     const deckId = db.prepare(`
       INSERT INTO decks (name) VALUES (?)
@@ -102,10 +104,11 @@ Professor Sada's Vitality,G,10`;
   it('should preserve total_owned during dependency-aware replacement', () => {
     // Initial Setup: Deck with 1 card
     const deckId = db.prepare('INSERT INTO decks (name) VALUES (?)').run('Test Deck').lastInsertRowid;
+    const typeIdSupporter = (db.prepare("SELECT id FROM card_types WHERE name = 'supporter'").get() as any).id;
     const initialCardId = db.prepare(`
-      INSERT INTO cards (name, regulation, total_owned, type)
+      INSERT INTO cards (name, regulation, total_owned, type_id)
       VALUES (?, ?, ?, ?)
-    `).run('Sada', 'G', 4, 'supporter').lastInsertRowid;
+    `).run('Sada', 'G', 4, typeIdSupporter).lastInsertRowid;
     db.prepare('INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (?, ?, ?)').run(deckId, initialCardId, 1);
 
     // Mock CSV has Total Owned = 10

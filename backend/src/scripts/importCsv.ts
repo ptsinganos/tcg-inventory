@@ -8,9 +8,15 @@ import { TransactionService } from '../services/TransactionService.js';
 
 export const importCardsFromFiles = (dbInstance = db, resetInDeck = false) => {
   const insertStmt = dbInstance.prepare(`
-    INSERT INTO cards (name, regulation, total_owned, type)
+    INSERT INTO cards (name, regulation, total_owned, type_id)
     VALUES (?, ?, ?, ?)
   `);
+
+  const typeMap = new Map<string, number>();
+  const types = dbInstance.prepare("SELECT * FROM card_types").all() as { id: number, name: string }[];
+  types.forEach(t => typeMap.set(t.name.toLowerCase(), t.id));
+
+  const insertType = dbInstance.prepare("INSERT INTO card_types (name) VALUES (?)");
 
   let totalImported = 0;
 
@@ -19,6 +25,13 @@ export const importCardsFromFiles = (dbInstance = db, resetInDeck = false) => {
     if (!fs.existsSync(filePath)) {
       console.warn(`File not found: ${filePath}`);
       return;
+    }
+
+    let typeId = typeMap.get(file.type.toLowerCase());
+    if (!typeId) {
+      const res = insertType.run(file.type.toLowerCase());
+      typeId = res.lastInsertRowid as number;
+      typeMap.set(file.type.toLowerCase(), typeId);
     }
 
     const content = fs.readFileSync(filePath, 'utf-8');
@@ -33,7 +46,7 @@ export const importCardsFromFiles = (dbInstance = db, resetInDeck = false) => {
       const inDeck = resetInDeck ? 0 : (parseInt(record['In deck']) || 0);
       const totalOwned = parseInt(record['Total Owned']) || (available + inDeck);
 
-      const result = insertStmt.run(record.Name, record.Regulation || 'G', totalOwned, file.type);
+      const result = insertStmt.run(record.Name, record.Regulation || 'G', totalOwned, typeId);
       const cardId = result.lastInsertRowid as number;
       
       if (totalOwned > 0) {

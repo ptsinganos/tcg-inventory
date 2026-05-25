@@ -134,6 +134,10 @@ export const exportDeckCardsApi = () => {
   window.location.href = '/api/decks/export/cards';
 };
 
+export const exportCardTypesApi = () => {
+  window.location.href = '/api/card-types/export';
+};
+
 export const fetchCardTypesApi = async (): Promise<{ id: number, name: string }[]> => {
   const res = await fetch('/api/card-types');
   if (!res.ok) throw new Error('Failed to fetch card types');
@@ -166,11 +170,11 @@ export const updateCardTypeApi = async (id: number, name: string) => {
   return res.json();
 };
 
-export const restoreBackupApi = async (inventoryCsv: string, decksCsv: string, deckCardsCsv: string) => {
+export const restoreBackupApi = async (inventoryCsv: string, decksCsv: string, deckCardsCsv: string, cardTypesCsv?: string) => {
   const res = await fetch('/api/inventory/restore', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ inventoryCsv, decksCsv, deckCardsCsv })
+    body: JSON.stringify({ inventoryCsv, decksCsv, deckCardsCsv, cardTypesCsv })
   });
   if (!res.ok) {
     const err = await res.json();
