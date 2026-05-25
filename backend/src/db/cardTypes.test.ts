@@ -61,8 +61,8 @@ describe('Card Types and Dynamic Management', () => {
     const mew = getCards({ name: 'Mew' }, oldDb)[0];
     expect(mew.type).toBe('item');
     
-    const typeId = oldDb.prepare("SELECT id FROM card_types WHERE name = 'item'").get().id;
-    const rawMew = oldDb.prepare("SELECT * FROM cards WHERE name = 'Mew'").get();
+    const typeId = (oldDb.prepare("SELECT id FROM card_types WHERE name = 'item'").get() as { id: number }).id;
+    const rawMew = oldDb.prepare("SELECT * FROM cards WHERE name = 'Mew'").get() as { type_id: number };
     expect(rawMew.type_id).toBe(typeId);
   });
 });
