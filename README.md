@@ -4,6 +4,7 @@ An intuitive Pokémon TCG card inventory and deck management platform powered by
 
 ## Features
 - **Smart Inventory**: Track your cards with regulation marks, types, and quantities.
+- **Dynamic Card Types**: Manage your own list of card types (e.g., Supporter, Item, Stadium, Energy, Ace Spec) to support different TCGs.
 - **Deck Management**: Create and edit decks with automatic inventory tracking (available vs. in-deck counts).
 - **AI Assistant**: Natural language interface to query your inventory and modify decks using a tool-calling LLM.
 - **CSV Import**: Quickly initialize your database from standard TCG data exports.

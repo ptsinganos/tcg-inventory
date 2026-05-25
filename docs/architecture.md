@@ -63,4 +63,4 @@ graph TD
 - **Initial State**: Bulk data ingestion is supported via CSV imports, serving as the system's baseline.
 - **Transaction Logging**: All subsequent state changes (additions, removals, movements) are recorded in an immutable-style transaction log.
 - **Audit & Recovery**: The current inventory state is a derivative of the initial baseline plus the aggregate of all recorded transactions. This allows for full data reconstruction, ensuring auditability and providing a robust recovery mechanism if the primary inventory store becomes desynchronized.
-- **Interoperability**: The inventory state can be exported to CSV format, facilitating external analysis and system backups.
+- **Interoperability**: The inventory state can be exported to CSV format, facilitating external analysis and system backups. A full backup includes 4 CSV files: Inventory, Decks, Card Mappings, and Card Types.
