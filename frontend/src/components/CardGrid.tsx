@@ -52,7 +52,7 @@ const CardGrid: React.FC<CardGridProps> = ({
         return (
           <div key={card.id} className={`card-item ${card.pool_status ? `border-${card.pool_status}` : ''}`}>
             <div className="card-header">
-              <span className={`card-type type-${card.type}`}>{card.type}</span>
+              <span className={`card-type type-${card.type.toLowerCase().replace(/\s+/g, '-')}`}>{card.type}</span>
               {card.pool_status && (
                 <span className={`pool-status status-${card.pool_status}`}>
                   {card.pool_status}

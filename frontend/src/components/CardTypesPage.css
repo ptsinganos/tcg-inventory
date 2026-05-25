@@ -32,7 +32,7 @@
   gap: 0.5rem;
 }
 
-.type-item {
+.card-type-admin-item {
   padding: 0.75rem;
   border: 1px solid #eee;
   border-radius: 4px;
@@ -45,9 +45,10 @@
   align-items: center;
 }
 
-.type-name {
+.card-type-admin-name {
   text-transform: capitalize;
   font-weight: 500;
+  color: #333;
 }
 
 .edit-mode {

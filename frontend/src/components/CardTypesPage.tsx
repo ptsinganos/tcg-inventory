@@ -82,7 +82,7 @@ const CardTypesPage: React.FC = () => {
 
       <div className="types-list">
         {cardTypes.map(type => (
-          <div key={type.id} className="type-item">
+          <div key={type.id} className="card-type-admin-item">
             {editingId === type.id ? (
               <div className="edit-mode">
                 <input 
@@ -96,7 +96,7 @@ const CardTypesPage: React.FC = () => {
               </div>
             ) : (
               <div className="view-mode">
-                <span className="type-name">{type.name}</span>
+                <span className="card-type-admin-name">{type.name}</span>
                 <button onClick={() => handleStartEdit(type)}>Rename</button>
               </div>
             )}
