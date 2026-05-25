@@ -3,6 +3,7 @@ import cardRoutes from './routes/cardRoutes.js';
 import deckRoutes from './routes/deckRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import inventoryRoutes from './routes/inventoryRoutes.js';
+import cardTypeRoutes from './routes/cardTypeRoutes.js';
 
 const app = express();
 
@@ -15,6 +16,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/cards', cardRoutes);
 app.use('/api/decks', deckRoutes);
+app.use('/api/card-types', cardTypeRoutes);
 app.use('/api', aiRoutes);
 app.use('/api', inventoryRoutes);
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { fetchRegulationsApi } from '../services/api';
+import { fetchRegulationsApi, fetchCardTypesApi } from '../services/api';
 import './FilterSidebar.css';
 
 interface FilterSidebarProps {
@@ -18,6 +18,12 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({ filters, onFilterChange }
   const { data: regulations = [] } = useQuery({
     queryKey: ['regulations'],
     queryFn: fetchRegulationsApi,
+    staleTime: 1000 * 60 * 60, // 1 hour
+  });
+
+  const { data: cardTypes = [] } = useQuery({
+    queryKey: ['card-types'],
+    queryFn: fetchCardTypesApi,
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 
@@ -54,11 +60,11 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({ filters, onFilterChange }
         <label>Type</label>
         <select value={filters.type} onChange={(e) => onFilterChange('type', e.target.value)}>
           <option value="">All Types</option>
-          <option value="supporter">Supporter</option>
-          <option value="item">Item</option>
-          <option value="stadium">Stadium</option>
-          <option value="energy">Energy</option>
-          <option value="tool">Tool</option>
+          {cardTypes.map(t => (
+            <option key={t.id} value={t.name}>
+              {t.name.charAt(0).toUpperCase() + t.name.slice(1)}
+            </option>
+          ))}
         </select>
       </div>
       <div className="filter-group">

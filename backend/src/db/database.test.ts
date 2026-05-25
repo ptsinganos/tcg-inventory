@@ -36,7 +36,8 @@ describe('Database Initialization', () => {
     expect(columnNames).toContain('total_owned');
     expect(columnNames).not.toContain('available');
     expect(columnNames).not.toContain('inDeck');
-    expect(columnNames).toContain('type');
+    expect(columnNames).not.toContain('type');
+    expect(columnNames).toContain('type_id');
   });
 
   it('should migrate data from available/inDeck to total_owned and drop them', () => {

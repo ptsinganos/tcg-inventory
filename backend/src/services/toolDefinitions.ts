@@ -8,7 +8,7 @@ export const tools = [
         type: 'object',
         properties: {
           name: { type: 'string', description: 'Partial name of the card' },
-          type: { type: 'string', enum: ['supporter', 'item', 'stadium', 'energy', 'tool'], description: 'Card type' },
+          type: { type: 'string', description: 'Card type' },
           regulation: { type: 'string', description: 'Regulation mark (e.g., G, F, H)' },
         },
       },
@@ -130,7 +130,7 @@ export const tools = [
         type: 'object',
         properties: {
           name: { type: 'string', description: 'Name of the card' },
-          type: { type: 'string', enum: ['supporter', 'item', 'stadium', 'energy', 'tool'], description: 'Card type' },
+          type: { type: 'string', description: 'Card type' },
           regulation: { type: 'string', description: 'Regulation mark' },
           total_owned: { type: 'number', description: 'Initial quantity owned' },
         },

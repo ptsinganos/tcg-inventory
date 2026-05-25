@@ -27,7 +27,11 @@ interface Card {
 
 router.get('/inventory/export', (req, res) => {
   try {
-    const cards = db.prepare('SELECT * FROM cards').all() as Card[];
+    const cards = db.prepare(`
+      SELECT c.id, c.name, c.regulation, c.total_owned, ct.name as type
+      FROM cards c
+      LEFT JOIN card_types ct ON c.type_id = ct.id
+    `).all() as Card[];
     // Simple CSV conversion
     const headers = ['ID', 'Name', 'Regulation', 'Total Owned', 'Type'];
     const rows = cards.map((c) => 
@@ -66,20 +70,34 @@ router.post('/inventory/restore', (req, res) => {
       // 2. Restore Cards
       const cardRecords = parse(inventoryCsv, { columns: true, skip_empty_lines: true, trim: true }) as any[];
       const insertCard = db.prepare(`
-        INSERT INTO cards (id, name, regulation, total_owned, type)
+        INSERT INTO cards (id, name, regulation, total_owned, type_id)
         VALUES (?, ?, ?, ?, ?)
       `);
+      
+      const typeMap = new Map<string, number>();
+      const types = db.prepare("SELECT * FROM card_types").all() as { id: number, name: string }[];
+      types.forEach(t => typeMap.set(t.name.toLowerCase(), t.id));
+
+      const insertType = db.prepare("INSERT INTO card_types (name) VALUES (?)");
+
       for (const r of cardRecords) {
         const available = parseInt(r.Available || '0');
         const inDeck = parseInt(r['In deck'] || '0');
         const totalOwned = parseInt(r['Total Owned'] || String(available + inDeck));
+
+        let typeId = typeMap.get(r.Type.toLowerCase());
+        if (!typeId) {
+          const res = insertType.run(r.Type.toLowerCase());
+          typeId = res.lastInsertRowid as number;
+          typeMap.set(r.Type.toLowerCase(), typeId);
+        }
 
         insertCard.run(
           parseInt(r.ID), 
           r.Name, 
           r.Regulation, 
           totalOwned,
-          r.Type
+          typeId
         );
       }
 

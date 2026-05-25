@@ -6,12 +6,19 @@ import { Card } from '../../../shared/types.js';
 const db = new Database(CONFIG.DATABASE_PATH);
 
 export const schema = `
+  CREATE TABLE IF NOT EXISTS card_types (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS cards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     regulation TEXT,
     total_owned INTEGER DEFAULT 0,
-    type TEXT NOT NULL
+    type TEXT,
+    type_id INTEGER,
+    FOREIGN KEY (type_id) REFERENCES card_types(id)
   );
 
   CREATE TABLE IF NOT EXISTS decks (
@@ -52,7 +59,42 @@ export const schema = `
 
 export const initDb = (dbInstance = db) => {
   dbInstance.exec(schema);
-  
+
+  // Seed card_types if empty
+  const typeCount = (dbInstance.prepare("SELECT COUNT(*) as count FROM card_types").get() as any).count;
+  if (typeCount === 0) {
+    const seedTypes = ['supporter', 'item', 'stadium', 'energy', 'tool'];
+    const insertType = dbInstance.prepare("INSERT INTO card_types (name) VALUES (?)");
+    seedTypes.forEach(t => insertType.run(t));
+  }
+
+  const cardCols = dbInstance.prepare("PRAGMA table_info(cards)").all() as any[];
+
+  // Phase 5 Migration: Add type_id to cards and migrate from type
+  const hasTypeId = cardCols.some(c => c.name === 'type_id');
+  if (!hasTypeId) {
+    try {
+      dbInstance.prepare("ALTER TABLE cards ADD COLUMN type_id INTEGER REFERENCES card_types(id)").run();
+    } catch (e) {
+      // Might already exist if schema exec did it
+    }
+  }
+
+  // Populate type_id from type string if type_id is null
+  const cardsWithoutTypeId = (dbInstance.prepare("SELECT COUNT(*) as count FROM cards WHERE type_id IS NULL").get() as any).count;
+  if (cardsWithoutTypeId > 0) {
+    try {
+      dbInstance.prepare(`
+        UPDATE cards 
+        SET type_id = (SELECT id FROM card_types WHERE name = cards.type)
+        WHERE type_id IS NULL AND type IS NOT NULL
+      `).run();
+      console.log('Database Migration: Successfully populated type_id from type column');
+    } catch (e) {
+      console.error('Database Migration Error (type_id population):', e);
+    }
+  }
+
   // Migration: add type column if it doesn't exist (Legacy)
   try {
     dbInstance.prepare("ALTER TABLE transaction_logs ADD COLUMN type TEXT DEFAULT 'inventory'").run();
@@ -61,9 +103,8 @@ export const initDb = (dbInstance = db) => {
   }
 
   // Phase 1 Migration: Add total_owned to cards
-  const cardCols = dbInstance.prepare("PRAGMA table_info(cards)").all() as any[];
   const hasTotalOwned = cardCols.some(c => c.name === 'total_owned');
-  
+
   if (!hasTotalOwned) {
     try {
       dbInstance.prepare("ALTER TABLE cards ADD COLUMN total_owned INTEGER DEFAULT 0").run();
@@ -99,6 +140,16 @@ export const initDb = (dbInstance = db) => {
     }
   }
 
+  // Phase 6 Migration: Remove type column from cards
+  if (cardCols.some(c => c.name === 'type')) {
+    try {
+      dbInstance.prepare("ALTER TABLE cards DROP COLUMN type").run();
+      console.log('Database Migration: Dropped type column');
+    } catch (e) {
+      console.error('Failed to drop type column:', e);
+    }
+  }
+
   // Re-create view to ensure it's up to date if schema changed
   dbInstance.exec(`
     DROP VIEW IF EXISTS card_usage;
@@ -116,7 +167,12 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
   let query = `
     SELECT * FROM (
       SELECT 
-        c.*,
+        c.id,
+        c.name,
+        c.regulation,
+        c.total_owned,
+        ct.name as type,
+        c.type_id,
         IFNULL(u.max_needed, 0) as max_needed,
         IFNULL(u.cumulative_needed, 0) as cumulative_needed,
         CASE 
@@ -125,6 +181,7 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
           ELSE 'Missing'
         END as pool_status
       FROM cards c
+      LEFT JOIN card_types ct ON c.type_id = ct.id
       LEFT JOIN card_usage u ON c.id = u.card_id
     )
     WHERE 1=1
@@ -159,13 +216,22 @@ export const getCards = (filters: { type?: string, regulation?: string, name?: s
   return dbInstance.prepare(query).all(...params) as Card[];
 };
 
-export const createCard = (card: { name: string, type: string, regulation?: string, total_owned?: number }, dbInstance = db) => {
+export const createCard = (card: { name: string, type?: string, type_id?: number, regulation?: string, total_owned?: number }, dbInstance = db) => {
   const total = card.total_owned ?? 0;
+  
+  let typeId = card.type_id;
+  if (!typeId && card.type) {
+    const res = dbInstance.prepare("SELECT id FROM card_types WHERE name = ?").get(card.type) as any;
+    if (res) typeId = res.id;
+  }
+
+  if (!typeId) throw new Error(`Invalid card type: ${card.type}`);
+
   const stmt = dbInstance.prepare(`
-    INSERT INTO cards (name, type, regulation, total_owned)
+    INSERT INTO cards (name, type_id, regulation, total_owned)
     VALUES (?, ?, ?, ?)
   `);
-  const result = stmt.run(card.name, card.type, card.regulation || 'G', total);
+  const result = stmt.run(card.name, typeId, card.regulation || 'G', total);
   const cardId = result.lastInsertRowid as number;
   
   TransactionService.logTransaction(cardId, total, `Initial creation: ${card.name}`, 'inventory', dbInstance);
@@ -173,9 +239,20 @@ export const createCard = (card: { name: string, type: string, regulation?: stri
   return cardId;
 };
 
-export const updateCard = (id: number, updates: Partial<{ name: string, type: string, regulation: string, total_owned: number, change: number }>, dbInstance = db) => {
+export const updateCard = (id: number, updates: Partial<{ name: string, type: string, type_id: number, regulation: string, total_owned: number, change: number }>, dbInstance = db) => {
   const current = dbInstance.prepare('SELECT * FROM cards WHERE id = ?').get(id) as Card | undefined;
   if (!current) throw new Error(`Card with ID ${id} not found`);
+
+  // Map type name to type_id if provided
+  if (updates.type && !updates.type_id) {
+    const res = dbInstance.prepare("SELECT id FROM card_types WHERE name = ?").get(updates.type) as any;
+    if (res) {
+      updates.type_id = res.id;
+      delete updates.type;
+    } else {
+      throw new Error(`Invalid card type: ${updates.type}`);
+    }
+  }
 
   // Handle relative change if provided
   if (updates.change !== undefined) {

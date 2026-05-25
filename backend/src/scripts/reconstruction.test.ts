@@ -37,8 +37,11 @@ describe('Reconstruction Integration Test', () => {
 
   it('Full Cycle: Seed -> Export -> Wipe -> Restore -> Verify', async () => {
     // 1. Seed Data
-    db.prepare("INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Card A', 'item', 'G', 12);
-    db.prepare("INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Card B', 'supporter', 'H', 6);
+    const typeIdItem = (db.prepare("SELECT id FROM card_types WHERE name = 'item'").get() as any).id;
+    const typeIdSupporter = (db.prepare("SELECT id FROM card_types WHERE name = 'supporter'").get() as any).id;
+
+    db.prepare("INSERT INTO cards (name, type_id, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Card A', typeIdItem, 'G', 12);
+    db.prepare("INSERT INTO cards (name, type_id, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Card B', typeIdSupporter, 'H', 6);
 
     db.prepare("INSERT INTO decks (name, description) VALUES (?, ?)").run('Deck 1', 'Desc 1');
 
@@ -83,7 +86,12 @@ describe('Reconstruction Integration Test', () => {
     expect(restoreRes.body.message).toContain('restored');
 
     // 5. Verify Reconstruction
-    const restoredCards = db.prepare('SELECT * FROM cards ORDER BY id ASC').all() as { id: number; name: string; total_owned: number; type: string }[];
+    const restoredCards = db.prepare(`
+      SELECT c.id, c.name, c.total_owned, ct.name as type
+      FROM cards c
+      LEFT JOIN card_types ct ON c.type_id = ct.id
+      ORDER BY c.id ASC
+    `).all() as { id: number; name: string; total_owned: number; type: string }[];
     expect(restoredCards).toHaveLength(2);
     expect(restoredCards[0].name).toBe('Card A');
     expect(restoredCards[0].id).toBe(1);
@@ -114,7 +122,8 @@ describe('Reconstruction Integration Test', () => {
 
   it('Transaction Atomicity - should roll back on error', async () => {
     // Seed
-    db.prepare("INSERT INTO cards (name, type, regulation) VALUES (?, ?, ?)").run('Original', 'item', 'G');
+    const typeId = (db.prepare("SELECT id FROM card_types WHERE name = 'item'").get() as any).id;
+    db.prepare("INSERT INTO cards (name, type_id, regulation) VALUES (?, ?, ?)").run('Original', typeId, 'G');
 
     // Malformed CSVs to force parse error
     const decksCsv = 'ID,Name,Description\n1,"Deck",'; 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { createCardApi, updateCardApi } from '../services/api';
+import { createCardApi, updateCardApi, fetchCardTypesApi } from '../services/api';
 import type { Card, CardType } from '../../../shared/types';
 import './CardForm.css';
 
@@ -13,6 +13,7 @@ interface CardFormProps {
 
 const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, onCancel }) => {
   const queryClient = useQueryClient();
+  const [cardTypes, setCardTypes] = useState<{ id: number, name: string }[]>([]);
   const [formData, setFormData] = useState<{
     name: string;
     type: CardType;
@@ -20,10 +21,19 @@ const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, on
     total_owned: number;
   }>({
     name: initialData?.name || '',
-    type: initialData?.type || 'item',
+    type: initialData?.type || '',
     regulation: initialData?.regulation || 'G',
     total_owned: initialData?.total_owned || 1
   });
+
+  useEffect(() => {
+    fetchCardTypesApi().then(types => {
+      setCardTypes(types);
+      if (!initialData && types.length > 0 && !formData.type) {
+        setFormData(prev => ({ ...prev, type: types[0].name }));
+      }
+    });
+  }, [initialData]);
 
   useEffect(() => {
     if (initialData) {
@@ -78,11 +88,11 @@ const CardForm: React.FC<CardFormProps> = ({ initialData, onSuccess, onError, on
             onChange={(e) => setFormData({...formData, type: e.target.value as CardType})}
             disabled={mutation.isPending}
           >
-            <option value="supporter">Supporter</option>
-            <option value="item">Item</option>
-            <option value="stadium">Stadium</option>
-            <option value="energy">Energy</option>
-            <option value="tool">Tool</option>
+            {cardTypes.map(t => (
+              <option key={t.id} value={t.name}>
+                {t.name.charAt(0).toUpperCase() + t.name.slice(1)}
+              </option>
+            ))}
           </select>
         </div>
         <div className="form-group">

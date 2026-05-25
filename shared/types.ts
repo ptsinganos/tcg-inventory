@@ -1,6 +1,11 @@
 export const VERSION = '1.0.0';
 
-export type CardType = 'supporter' | 'item' | 'stadium' | 'energy' | 'tool';
+export type CardType = string;
+
+export interface CardTypeRecord {
+  id: number;
+  name: string;
+}
 
 export interface Card {
   id?: number;
