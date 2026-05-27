@@ -28,7 +28,12 @@ export class DeckService {
     
     const cards = db.prepare(`
       SELECT 
-        c.*, 
+        c.id,
+        c.name,
+        c.regulation,
+        c.total_owned,
+        ct.name as type,
+        c.type_id,
         dc.quantity,
         IFNULL(u.max_needed, 0) as max_needed,
         IFNULL(u.cumulative_needed, 0) as cumulative_needed,
@@ -39,6 +44,7 @@ export class DeckService {
         END as pool_status
       FROM cards c 
       JOIN deck_cards dc ON c.id = dc.card_id 
+      LEFT JOIN card_types ct ON c.type_id = ct.id
       LEFT JOIN card_usage u ON c.id = u.card_id
       WHERE dc.deck_id = ?
     `).all(id) as DeckCard[];
@@ -69,7 +75,12 @@ export class DeckService {
   }
 
   static addCardToDeck(deckId: number, cardId: number, quantity: number) {
-    const card = db.prepare('SELECT name, type FROM cards WHERE id = ?').get(cardId) as Card | undefined;
+    const card = db.prepare(`
+      SELECT c.name, ct.name as type 
+      FROM cards c
+      JOIN card_types ct ON c.type_id = ct.id
+      WHERE c.id = ?
+    `).get(cardId) as Card | undefined;
     if (!card) throw new Error('Card not found');
 
     const deck = this.getDeckById(deckId);

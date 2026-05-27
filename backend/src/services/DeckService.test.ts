@@ -4,6 +4,10 @@ import { DeckService } from './DeckService.js';
 import { Card } from '../../../shared/types.js';
 
 const testSchema = `
+  CREATE TABLE IF NOT EXISTS card_types (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS cards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -11,7 +15,8 @@ const testSchema = `
     total_owned INTEGER DEFAULT 0,
     available INTEGER DEFAULT 0,
     inDeck INTEGER DEFAULT 0,
-    type TEXT NOT NULL
+    type_id INTEGER,
+    FOREIGN KEY (type_id) REFERENCES card_types(id)
   );
   CREATE TABLE IF NOT EXISTS decks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,14 +74,18 @@ describe('DeckService', () => {
     db.prepare('DELETE FROM deck_cards').run();
     db.prepare('DELETE FROM decks').run();
     db.prepare('DELETE FROM cards').run();
+    db.prepare('DELETE FROM card_types').run();
+
+    // Seed types
+    db.prepare("INSERT INTO card_types (id, name) VALUES (1, 'supporter'), (2, 'item'), (3, 'energy')").run();
 
     // Add some test cards
-    db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(1, 'Pikachu', 'item', 10, 10, 0);
-    db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(2, 'Charizard', 'item', 2, 2, 0);
-    db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(3, 'Fire Energy', 'energy', 100, 100, 0);
+    db.prepare('INSERT INTO cards (id, name, type_id, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(1, 'Pikachu', 2, 10, 10, 0);
+    db.prepare('INSERT INTO cards (id, name, type_id, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(2, 'Charizard', 2, 2, 2, 0);
+    db.prepare('INSERT INTO cards (id, name, type_id, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(3, 'Fire Energy', 3, 100, 100, 0);
   });
 
   it('should create a deck', () => {
@@ -133,8 +142,8 @@ describe('DeckService', () => {
     // Add 15 different cards (4 copies each) to reach 60
     for (let i = 1; i <= 15; i++) {
       const id = i + 10; // Use IDs that won't clash
-      db.prepare('INSERT INTO cards (id, name, type, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(id, `Card ${i}`, 'item', 4, 4, 0);
+      db.prepare('INSERT INTO cards (id, name, type_id, total_owned, available, inDeck) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, `Card ${i}`, 2, 4, 4, 0);
       DeckService.addCardToDeck(deckId, id, 4);
     }
 

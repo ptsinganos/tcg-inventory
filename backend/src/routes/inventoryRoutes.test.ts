@@ -37,7 +37,7 @@ describe('Inventory Routes - Bulk Operations', () => {
 
   it('GET /api/inventory/export - should export inventory as CSV', async () => {
     // Setup data
-    db.prepare("INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Test Card', 'item', 'G', 10);
+    db.prepare("INSERT INTO cards (name, type_id, regulation, total_owned) VALUES (?, ?, ?, ?)").run('Test Card', 2, 'G', 10);
     
     const res = await request(app).get('/api/inventory/export') as any;
     
@@ -98,7 +98,7 @@ Card A,G,10`);
 
   it('Transaction Atomicity - should roll back on error', async () => {
     // Existing data
-    db.prepare("INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)").run('Before', 'item', 1);
+    db.prepare("INSERT INTO cards (name, type_id, total_owned) VALUES (?, ?, ?)").run('Before', 2, 1);
     
     // Mock fs to throw error during import
     vi.mocked(fs.existsSync).mockReturnValue(true);

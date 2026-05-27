@@ -21,12 +21,18 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
     const db = new Database(':memory:');
     
     db.exec(`
+      CREATE TABLE IF NOT EXISTS card_types (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT UNIQUE NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS cards (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         regulation TEXT,
         total_owned INTEGER DEFAULT 0,
-        type TEXT NOT NULL
+        type_id INTEGER,
+        FOREIGN KEY (type_id) REFERENCES card_types(id)
       );
 
       CREATE TABLE IF NOT EXISTS decks (
@@ -68,10 +74,10 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
     return {
       default: db,
       getCards: (filters: any) => {
-        let query = 'SELECT * FROM cards WHERE 1=1';
+        let query = 'SELECT c.*, ct.name as type FROM cards c LEFT JOIN card_types ct ON c.type_id = ct.id WHERE 1=1';
         const params: any[] = [];
         if (filters.type) {
-          query += ' AND type = ?';
+          query += ' AND ct.name = ?';
           params.push(filters.type);
         }
         if (filters.regulation) {
@@ -85,8 +91,17 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
         return db.prepare(query).all(...params);
       },
       createCard: (card: any) => {
-        const stmt = db.prepare('INSERT INTO cards (name, type, regulation, total_owned) VALUES (?, ?, ?, ?)');
-        const result = stmt.run(card.name, card.type, card.regulation || 'G', card.total_owned);
+        let typeId = card.type_id;
+        if (!typeId && card.type) {
+          const res = db.prepare("SELECT id FROM card_types WHERE name = ?").get(card.type) as any;
+          if (res) typeId = res.id;
+          else {
+            const insertRes = db.prepare("INSERT INTO card_types (name) VALUES (?)").run(card.type);
+            typeId = insertRes.lastInsertRowid;
+          }
+        }
+        const stmt = db.prepare('INSERT INTO cards (name, type_id, regulation, total_owned) VALUES (?, ?, ?, ?)');
+        const result = stmt.run(card.name, typeId, card.regulation || 'G', card.total_owned);
         return result.lastInsertRowid;
       },
       updateCard: (id: number, updates: any) => {
@@ -151,9 +166,11 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
     db.prepare('DELETE FROM transaction_logs').run();
     db.prepare('DELETE FROM decks').run();
     db.prepare('DELETE FROM cards').run();
+    db.prepare('DELETE FROM card_types').run();
 
     // Seed basic data
-    db.prepare("INSERT INTO cards (id, name, type, regulation, total_owned) VALUES (1, 'Professor Turo', 'supporter', 'G', 4)").run();
+    db.prepare("INSERT INTO card_types (id, name) VALUES (1, 'supporter'), (2, 'item')").run();
+    db.prepare("INSERT INTO cards (id, name, type_id, regulation, total_owned) VALUES (1, 'Professor Turo', 1, 'G', 4)").run();
     db.prepare("INSERT INTO decks (id, name) VALUES (1, 'Future Box')").run();
   });
 
@@ -168,7 +185,12 @@ describe('AI Assistant Live LLM Integration (Real Model + Mocked DB)', () => {
   it('should create a new card via live LLM', async () => {
     await AgentService.chat([{ role: 'user', content: "Add a new supporter card 'Iono' with 3 copies." }]);
     
-    const card = db.prepare("SELECT * FROM cards WHERE name = 'Iono'").get();
+    const card = db.prepare(`
+      SELECT c.*, ct.name as type 
+      FROM cards c 
+      JOIN card_types ct ON c.type_id = ct.id 
+      WHERE c.name = 'Iono'
+    `).get() as any;
     expect(card).toBeDefined();
     expect(card.total_owned).toBe(3);
     expect(card.type).toBe('supporter');

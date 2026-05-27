@@ -12,22 +12,22 @@ describe('Database Filtering (including Pool Status)', () => {
     
     // Seed cards
     // 1. Pikachu: 10 owned, 0 needed -> OK
-    testDb.prepare("INSERT INTO cards (id, name, type, total_owned, regulation) VALUES (1, 'Pikachu', 'item', 10, 'G')").run();
+    testDb.prepare("INSERT INTO cards (id, name, type_id, total_owned, regulation) VALUES (1, 'Pikachu', 2, 10, 'G')").run();
     
     // 2. Charizard: 2 owned, 3 needed in 1 deck -> Missing (Owned < Max Needed)
-    testDb.prepare("INSERT INTO cards (id, name, type, total_owned, regulation) VALUES (2, 'Charizard', 'item', 2, 'F')").run();
+    testDb.prepare("INSERT INTO cards (id, name, type_id, total_owned, regulation) VALUES (2, 'Charizard', 2, 2, 'F')").run();
     testDb.prepare("INSERT INTO decks (id, name) VALUES (1, 'Fire Deck')").run();
     testDb.prepare("INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (1, 2, 3)").run();
     
     // 3. Iono: 4 owned, 3 needed in deck A, 2 needed in deck B -> Shared (Owned >= Max Needed AND Owned < Cumulative Needed)
-    testDb.prepare("INSERT INTO cards (id, name, type, total_owned, regulation) VALUES (3, 'Iono', 'supporter', 4, 'G')").run();
+    testDb.prepare("INSERT INTO cards (id, name, type_id, total_owned, regulation) VALUES (3, 'Iono', 1, 4, 'G')").run();
     testDb.prepare("INSERT INTO decks (id, name) VALUES (2, 'Deck A')").run();
     testDb.prepare("INSERT INTO decks (id, name) VALUES (3, 'Deck B')").run();
     testDb.prepare("INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (2, 3, 3)").run();
     testDb.prepare("INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (3, 3, 2)").run();
 
     // 4. Boss Orders: 8 owned, 4 needed in deck A, 4 needed in deck B -> OK (Owned >= Cumulative Needed)
-    testDb.prepare("INSERT INTO cards (id, name, type, total_owned, regulation) VALUES (4, 'Boss Orders', 'supporter', 8, 'G')").run();
+    testDb.prepare("INSERT INTO cards (id, name, type_id, total_owned, regulation) VALUES (4, 'Boss Orders', 1, 8, 'G')").run();
     testDb.prepare('INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (2, 4, 4)').run();
     testDb.prepare('INSERT INTO deck_cards (deck_id, card_id, quantity) VALUES (3, 4, 4)').run();
   });

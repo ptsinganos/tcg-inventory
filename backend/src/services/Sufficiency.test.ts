@@ -4,6 +4,10 @@ import { DeckService } from './DeckService.js';
 import { getCards } from '../db/database.js';
 
 const testSchema = `
+  CREATE TABLE IF NOT EXISTS card_types (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS cards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -11,7 +15,8 @@ const testSchema = `
     total_owned INTEGER DEFAULT 0,
     available INTEGER DEFAULT 0,
     inDeck INTEGER DEFAULT 0,
-    type TEXT NOT NULL
+    type_id INTEGER,
+    FOREIGN KEY (type_id) REFERENCES card_types(id)
   );
   CREATE TABLE IF NOT EXISTS decks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,15 +63,19 @@ describe('Sufficiency Logic', () => {
     db.exec('DROP TABLE IF EXISTS deck_cards');
     db.exec('DROP TABLE IF EXISTS decks');
     db.exec('DROP TABLE IF EXISTS cards');
+    db.exec('DROP TABLE IF EXISTS card_types');
     db.exec(testSchema);
+
+    // Seed types
+    db.prepare("INSERT INTO card_types (id, name) VALUES (1, 'supporter'), (2, 'item')").run();
 
     // Add test cards
     // 1. Pikachu: 10 owned
-    db.prepare("INSERT INTO cards (id, name, type, total_owned) VALUES (1, 'Pikachu', 'item', 10)").run();
+    db.prepare("INSERT INTO cards (id, name, type_id, total_owned) VALUES (1, 'Pikachu', 2, 10)").run();
     // 2. Charizard: 2 owned
-    db.prepare("INSERT INTO cards (id, name, type, total_owned) VALUES (2, 'Charizard', 'item', 2)").run();
+    db.prepare("INSERT INTO cards (id, name, type_id, total_owned) VALUES (2, 'Charizard', 2, 2)").run();
     // 3. Rare Candy: 4 owned
-    db.prepare("INSERT INTO cards (id, name, type, total_owned) VALUES (3, 'Rare Candy', 'item', 4)").run();
+    db.prepare("INSERT INTO cards (id, name, type_id, total_owned) VALUES (3, 'Rare Candy', 2, 4)").run();
   });
 
   it('should calculate OK status correctly', () => {

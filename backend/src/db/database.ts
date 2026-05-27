@@ -16,7 +16,6 @@ export const schema = `
     name TEXT NOT NULL,
     regulation TEXT,
     total_owned INTEGER DEFAULT 0,
-    type TEXT,
     type_id INTEGER,
     FOREIGN KEY (type_id) REFERENCES card_types(id)
   );

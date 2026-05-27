@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import Database from 'better-sqlite3';
-import { schema, getCards } from './database.js';
+import { schema, getCards, initDb } from './database.js';
 import { Card } from '../../../shared/types.js';
 
 describe('Server-side Pagination', () => {
@@ -8,11 +8,11 @@ describe('Server-side Pagination', () => {
 
   beforeEach(() => {
     testDb = new Database(':memory:');
-    testDb.exec(schema);
+    initDb(testDb);
     
-    const insert = testDb.prepare('INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)');
+    const insert = testDb.prepare('INSERT INTO cards (name, type_id, total_owned) VALUES (?, ?, ?)');
     for (let i = 1; i <= 10; i++) {
-      insert.run(`Card ${i}`, 'item', 1);
+      insert.run(`Card ${i}`, 2, 1);
     }
   });
 
@@ -35,10 +35,10 @@ describe('Server-side Pagination', () => {
   });
   it('should work combined with filters', () => {
     // Add a different type
-    testDb.prepare('INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)')
-      .run('Supporter 1', 'supporter', 1);
-    testDb.prepare('INSERT INTO cards (name, type, total_owned) VALUES (?, ?, ?)')
-      .run('Supporter 2', 'supporter', 1);
+    testDb.prepare('INSERT INTO cards (name, type_id, total_owned) VALUES (?, ?, ?)')
+      .run('Supporter 1', 1, 1);
+    testDb.prepare('INSERT INTO cards (name, type_id, total_owned) VALUES (?, ?, ?)')
+      .run('Supporter 2', 1, 1);
 
     const results = getCards({ type: 'supporter', limit: 1 }, testDb) as Card[];
     expect(results).toHaveLength(1);
